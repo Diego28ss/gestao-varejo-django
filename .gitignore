@@ -1,9 +1,9 @@
 # ==========================================
-# BANCOS DE DADOS E BACKUPS (TEMPORARIAMENTE LIBERADOS PARA CARGA NO RAILWAY)
+# BANCOS DE DADOS E BACKUPS (BLOQUEADOS)
 # ==========================================
-# *.db
-# *.sqlite3
-# dados/*.db
+*.db
+*.sqlite3
+dados/*.db
 backup dados/
 backup\ dados/
 *.zip
