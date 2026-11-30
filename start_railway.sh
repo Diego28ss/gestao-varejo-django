@@ -4,11 +4,11 @@ set -e
 mkdir -p /data
 mkdir -p /data/media
 
-# Sobrescreve os bancos no volume persistente /data com a versão atualizada de dados/
+# Copia cada banco inicial APENAS se ainda não existir no Volume persistente /data
 for db in jb_tintas.db banco_tintometrico.db banco_rh.db; do
-  if [ -f "dados/$db" ]; then
-    echo "Sobrescrevendo $db no volume persistente /data..."
-    cp -f "dados/$db" "/data/$db"
+  if [ ! -f "/data/$db" ] && [ -f "dados/$db" ]; then
+    echo "Inicializando $db no volume persistente /data..."
+    cp "dados/$db" "/data/$db"
   fi
 done
 
