@@ -4,22 +4,22 @@ from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# Aponta o radar diretamente para a raiz do projeto onde está o .env e força atualização
-load_dotenv(BASE_DIR / '.env', override=True)
+# Carrega .env local se existir (no Railway as variáveis vêm direto do painel)
+load_dotenv(BASE_DIR / '.env', override=False)
 
-# A chave secreta vem do cofre do Railway. Se falhar, usa uma de emergência.
 SECRET_KEY = os.getenv("SECRET_KEY", "chave-de-emergencia-insegura")
-
-# Força o padrão para True se não achar a variável, removendo espaços invisíveis
 DEBUG = str(os.getenv("DEBUG", "True")).strip().lower() == "true"
 
 ALLOWED_HOSTS = ['*']
 
-# Permissões de envio de formulários e APIs
 CSRF_TRUSTED_ORIGINS = [
     'https://varejoboost.up.railway.app',
-    'https://*.pythonanywhere.com'
+    'https://*.up.railway.app',
+    'https://*.pythonanywhere.com',
 ]
+
+# Reconhece HTTPS atrás do proxy reverso do Railway
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -59,18 +59,33 @@ TEMPLATES = [
     },
 ]
 
+# ==========================================
+# BANCOS SQLITE (BLINDADOS PARA VOLUME /data)
+# ==========================================
+DB_DIR = Path(os.getenv('DB_DIR', BASE_DIR / 'dados'))
+DB_DIR.mkdir(parents=True, exist_ok=True)
+
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'dados' / 'jb_tintas.db', 
+        'NAME': DB_DIR / 'jb_tintas.db',
+        'OPTIONS': {
+            'timeout': 20,
+        },
     },
     'tintometrico_db': {
         'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'dados' / 'banco_tintometrico.db',
+        'NAME': DB_DIR / 'banco_tintometrico.db',
+        'OPTIONS': {
+            'timeout': 20,
+        },
     },
     'rh_db': {
         'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'dados' / 'banco_rh.db', 
+        'NAME': DB_DIR / 'banco_rh.db',
+        'OPTIONS': {
+            'timeout': 20,
+        },
     }
 }
 
@@ -81,15 +96,15 @@ USE_TZ = True
 ROOT_URLCONF = 'jb_sistema.urls'
 WSGI_APPLICATION = 'jb_sistema.wsgi.application'
 
-STATIC_URL = '/static/'  
+STATIC_URL = '/static/'
 STATICFILES_DIRS = [
     BASE_DIR / 'static',
 ]
 STATIC_ROOT = BASE_DIR / 'staticfiles'
-STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+STATICFILES_STORAGE = 'whitenoise.storage.CompressedStaticFilesStorage'
 
 MEDIA_URL = '/media/'
-MEDIA_ROOT = os.environ.get('MEDIA_ROOT', BASE_DIR / 'media')
+MEDIA_ROOT = Path(os.getenv('MEDIA_ROOT', BASE_DIR / 'media'))
 DATABASE_ROUTERS = ['jb_sistema.db_router.TintometricoRouter']
 DATA_UPLOAD_MAX_NUMBER_FIELDS = 10240
 LOGIN_URL = 'login'
@@ -100,23 +115,16 @@ LOGIN_URL = 'login'
 NOTAAS_API_KEY = os.getenv('NOTAAS_API_KEY', '').strip()
 GEMINI_API_KEY = os.getenv('GEMINI_API_KEY', '').strip()
 NFE_AMBIENTE = int(os.getenv('NFE_AMBIENTE', 2))
-
-# 🚀 NOVA CHAVE MESTRA: Esta chave criptografa e descriptografa o banco de dados.
-# Adicione CRYPTOGRAPHY_KEY=sua-chave-aqui no seu arquivo .env no PythonAnywhere!
 CRYPTOGRAPHY_KEY = os.getenv('CRYPTOGRAPHY_KEY', 'chave-criptografia-emergencia-muito-secreta-!')
 
 # ==========================================
-# 🔐 CONFIGURAÇÕES DE SEGURANÇA E SESSÃO (HARDENING)
+# CONFIGURAÇÕES DE SEGURANÇA E SESSÃO
 # ==========================================
 SESSION_EXPIRE_AT_BROWSER_CLOSE = True
-SESSION_COOKIE_AGE = 28800 
+SESSION_COOKIE_AGE = 28800
 SESSION_COOKIE_SAMESITE = 'Lax'
-
-# Impede o roubo de sessão caso o acesso não seja HTTPS em Produção
-SESSION_COOKIE_SECURE = not DEBUG 
-# Protege cookies contra roubo via JavaScript (XSS)
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SECURE = not DEBUG
 SESSION_COOKIE_HTTPONLY = True
-# Impede que o navegador tente adivinhar a extensão de arquivos mascarados
 SECURE_CONTENT_TYPE_NOSNIFF = True
-# Proteção contra sequestro de cliques (iFrames de terceiros)
 X_FRAME_OPTIONS = 'DENY'
