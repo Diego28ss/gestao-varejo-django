@@ -1,34 +1,19 @@
-# ==========================================
-# BANCOS DE DADOS E BACKUPS (TEMPORARIAMENTE LIBERADOS PARA CARGA NO RAILWAY)
-# ==========================================
-# *.db
-# *.sqlite3
-# dados/*.db
-backup dados/
-backup\ dados/
-*.zip
-
-# ==========================================
-# PYTHON E AMBIENTES VIRTUAIS (BLOQUEADOS)
-# ==========================================
-__pycache__/
-*.py[cod]
-*$py.class
-venv/
-env/
-ENV/
-
-# ==========================================
-# IDEs E AMBIENTES
-# ==========================================
-.idea/
-.vscode/
-.DS_Store
-Thumbs.db
-
-# ==========================================
-# DJANGO (ARQUIVOS DINÂMICOS E SEGURANÇA)
-# ==========================================
-media/
-staticfiles/
-.env
+asgiref==3.11.1
+certifi==2026.6.17
+charset-normalizer==3.4.7
+dj-database-url==3.1.2
+Django==4.2.30
+django-cryptography==1.1
+djangorestframework==3.17.1
+gunicorn==26.0.0
+idna==3.18
+packaging==26.2
+psycopg2-binary==2.9.12
+python-dotenv==1.2.2
+reportlab>=4.0.0
+requests==2.34.2
+sqlparse==0.5.5
+tzdata==2026.2
+urllib3==2.7.0
+whitenoise==6.12.0
+google-genai>=1.0.0
