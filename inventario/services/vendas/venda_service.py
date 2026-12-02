@@ -12,6 +12,7 @@ class VendaService:
         carrinho = dados.get('carrinho', [])
         valor_final = float(dados.get('valor_final', 0))
         nome_vendedor = dados.get('vendedor')
+        pedido_existente_id = dados.get('pedido_aberto_id')
 
         # 🛡️ TRAVAS DE SEGURANÇA BÁSICAS
         if not carrinho or len(carrinho) == 0:
@@ -31,7 +32,6 @@ class VendaService:
         if nome_vendedor and status_venda != 'ORCAMENTO':
             usuario = Usuarios.objects.filter(login=nome_vendedor).first()
             if usuario and usuario.comissao > 0:
-                # Calcula a comissão com base no valor final pago pelo cliente (já com descontos aplicados)
                 comissao_em_reais = valor_final * (float(usuario.comissao) / 100.0)
 
         # 🚀 TRATAMENTO DOS IDS VIRTUAIS DO TINTOMÉTRICO E PRESERVAÇÃO DO NOME EDITADO
@@ -46,12 +46,9 @@ class VendaService:
                 raise ValueError(f"O produto '{item.get('nome')}' está com preço negativo. Valores negativos não são permitidos.")
 
             item_id_original = str(item.get('id', ''))
-            
-            # GARANTIA: Salva explicitamente o nome atual que veio do Front-end (modal de edição)
             nome_produto = item.get('nome', 'PRODUTO NÃO IDENTIFICADO')
             item['nome'] = nome_produto
             
-            # Converte produtos Tintométricos gerados dinamicamente para o ID Base Real do Banco
             if item_id_original.startswith('TINTA-') or not item_id_original.isdigit():
                 cod_interno_real = item.get('id_real_estoque')
                 if cod_interno_real:
@@ -66,52 +63,88 @@ class VendaService:
 
         # 📦 INÍCIO DA TRANSAÇÃO ATÓMICA NO BANCO DE DADOS
         with transaction.atomic():
-            
-            # Regra Fiscal: Sem cliente = Sem Nota
             status_fiscal_definido = 'AGUARDANDO_EMISSAO' if cliente_valido else 'SEM_NOTA'
-            
-            # 🚀 RESGATA A TAXA (Que veio do Front-End)
             taxa_maquininha = float(dados.get('valor_taxa_maquininha', 0.00))
+            desconto_comum_val = float(dados.get('desconto_comum', dados.get('desconto', 0)))
+            desconto_pontos_val = float(dados.get('desconto_pontos', 0))
+            observacoes_val = dados.get('observacoes', None)
 
-            # 1. Cria o registo físico da venda
-            venda = Vendas.objects.create(
-                valor_total=valor_final,
-                valor_desconto=float(dados.get('desconto_comum', dados.get('desconto', 0))), 
-                desconto_comum=float(dados.get('desconto_comum', 0)), 
-                desconto_pontos=float(dados.get('desconto_pontos', 0)), 
-                vendedor=nome_vendedor,
-                valor_comissao=comissao_em_reais, 
-                valor_taxa_maquininha=taxa_maquininha, 
-                cliente=cliente_valido,
-                indicante=indicante_valido,
-                status=status_venda,
-                cupom_texto=json.dumps(carrinho_tratado), # Salva o array de produtos com o nome editado retido
-                troco=troco_valor,
-                pagamentos_texto=json.dumps(pagamentos_lista),
-                status_fiscal=status_fiscal_definido
-            )
+            venda = None
+            status_anterior = None
 
-            # Se for orçamento, aborta o resto para não baixar estoque
-            if status_venda == 'ORCAMENTO':
+            if pedido_existente_id:
+                try:
+                    venda = Vendas.objects.select_for_update().get(id=int(pedido_existente_id))
+                    status_anterior = (venda.status or '').upper()
+                except (Vendas.DoesNotExist, ValueError, TypeError):
+                    venda = None
+
+            if venda:
+                # 🔄 ATUALIZA O PEDIDO/ORÇAMENTO EXISTENTE SEM DUPLICAR O NÚMERO
+                venda.valor_total = valor_final
+                venda.valor_desconto = desconto_comum_val
+                venda.desconto_comum = desconto_comum_val
+                venda.desconto_pontos = desconto_pontos_val
+                if nome_vendedor:
+                    venda.vendedor = nome_vendedor
+                venda.valor_comissao = comissao_em_reais
+                venda.valor_taxa_maquininha = taxa_maquininha
+                venda.cliente = cliente_valido
+                venda.indicante = indicante_valido
+                venda.status = status_venda
+                venda.cupom_texto = json.dumps(carrinho_tratado)
+                venda.troco = troco_valor
+                venda.pagamentos_texto = json.dumps(pagamentos_lista)
+                venda.status_fiscal = status_fiscal_definido
+                if observacoes_val is not None:
+                    venda.observacoes = observacoes_val
+                venda.save()
+            else:
+                # 🆕 CRIA UM NOVO REGISTRO APENAS QUANDO NÃO HÁ PEDIDO/ORÇAMENTO REABERTO
+                venda = Vendas.objects.create(
+                    valor_total=valor_final,
+                    valor_desconto=desconto_comum_val,
+                    desconto_comum=desconto_comum_val,
+                    desconto_pontos=desconto_pontos_val,
+                    vendedor=nome_vendedor,
+                    valor_comissao=comissao_em_reais,
+                    valor_taxa_maquininha=taxa_maquininha,
+                    cliente=cliente_valido,
+                    indicante=indicante_valido,
+                    status=status_venda,
+                    cupom_texto=json.dumps(carrinho_tratado),
+                    troco=troco_valor,
+                    pagamentos_texto=json.dumps(pagamentos_lista),
+                    status_fiscal=status_fiscal_definido,
+                    observacoes=observacoes_val or ''
+                )
+
+            # Se for orçamento ou rascunho aberto, não baixa estoque nem gera pontos
+            if status_venda in ['ORCAMENTO', 'ABERTO']:
                 return venda.id
 
-            # 2. Baixa Automática no Estoque (Segura e Atómica via DB Engine F())
-            for item in carrinho_tratado:
-                p_id = item.get('id') or item.get('produto_id')
-                p_qtd = int(item.get('qtd', 0))
-                cod_barras = str(item.get('cod_barras', ''))
+            # Se o pedido já estava FINALIZADO (já tinha baixado estoque na retaguarda) e agora foi FATURADO no caixa,
+            # evita baixar o estoque em duplicidade!
+            ja_baixou_estoque = status_anterior in ['FINALIZADO', 'FATURADO', 'VENDA']
 
-                if p_id and p_qtd > 0:
-                    if 'TINTO' in str(p_id) or cod_barras == 'TINTOMETRICO':
-                        continue
-                    
-                    try:
-                        produto = Produtos.objects.filter(id=p_id).first()
-                        if produto:
-                            produto.estoque_atual = F('estoque_atual') - p_qtd
-                            produto.save()
-                    except Exception as e:
-                        print(f"Erro ao baixar estoque do produto {p_id}: {e}")
+            # 2. Baixa Automática no Estoque (apenas se ainda não baixou antes)
+            if not ja_baixou_estoque:
+                for item in carrinho_tratado:
+                    p_id = item.get('id') or item.get('produto_id')
+                    p_qtd = int(item.get('qtd', 0))
+                    cod_barras = str(item.get('cod_barras', ''))
+
+                    if p_id and p_qtd > 0:
+                        if 'TINTO' in str(p_id) or cod_barras == 'TINTOMETRICO':
+                            continue
+                        
+                        try:
+                            produto = Produtos.objects.filter(id=p_id).first()
+                            if produto:
+                                produto.estoque_atual = F('estoque_atual') - p_qtd
+                                produto.save()
+                        except Exception as e:
+                            print(f"Erro ao baixar estoque do produto {p_id}: {e}")
             
             # 3. Atualização de Fidelidade do Cliente
             if cliente_valido:
@@ -136,10 +169,8 @@ class VendaService:
                         pintor_obj.pontos = getattr(pintor_obj, 'pontos', 0) + pontos_indicacao
                         pintor_obj.save()
 
-            # Retorna o ID final gerado
             return venda.id
         
-
     @staticmethod
     def estornar_fidelidade_e_estoque(venda):
         carrinho = json.loads(venda.cupom_texto) if venda.cupom_texto else []

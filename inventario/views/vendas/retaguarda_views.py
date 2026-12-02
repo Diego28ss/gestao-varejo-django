@@ -33,12 +33,30 @@ def tela_novo_pedido(request, pedido_id=None):
     if 'usuario_logado' not in request.session: return redirect('login')
 
     clientes = Clientes.objects.all()
-    pedido_json = "[]" 
+    pedido_json = "[]"
+    pedido_dados = {
+        'cliente': '',
+        'vendedor': '',
+        'indicante': '',
+        'observacoes': '',
+        'desconto': 0.0
+    }
+
     if pedido_id:
         try:
             pedido = Vendas.objects.get(id=pedido_id)
-            if pedido.cupom_texto: pedido_json = pedido.cupom_texto
-        except Vendas.DoesNotExist: pass
+            if pedido.cupom_texto:
+                pedido_json = pedido.cupom_texto
+            desconto_salvo = float(getattr(pedido, 'desconto_comum', 0) or pedido.valor_desconto or 0)
+            pedido_dados = {
+                'cliente': pedido.cliente or '',
+                'vendedor': pedido.vendedor or '',
+                'indicante': getattr(pedido, 'indicante', '') or '',
+                'observacoes': getattr(pedido, 'observacoes', '') or '',
+                'desconto': desconto_salvo
+            }
+        except Vendas.DoesNotExist:
+            pass
 
     return render(request, 'inventario/novo_pedido.html', {
         'produtos': Produtos.objects.exclude(status='INATIVO'),
@@ -46,8 +64,10 @@ def tela_novo_pedido(request, pedido_id=None):
         'clientes': clientes,
         'pintores': clientes.filter(tipo__icontains='PINTOR'),
         'pedido_id_reabertura': pedido_id,
-        'pedido_json_injetado': pedido_json
+        'pedido_json_injetado': pedido_json,
+        'pedido_dados_json': json.dumps(pedido_dados)
     })
+
 
 # ==========================================
 # APIs DE AÇÕES DO PEDIDO

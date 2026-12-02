@@ -304,6 +304,7 @@
     window.CSRF_TOKEN = "{{ csrf_token }}";
     window.PEDIDO_ABERTO_ID = "{{ pedido_id_reabertura|default:'' }}";
     window.PEDIDO_JSON_INJETADO = {{ pedido_json_injetado|safe|default:"[]" }};
+    window.PEDIDO_DADOS_INJETADOS = {{ pedido_dados_json|safe|default:"{}" }};
 </script>
-<script src="{% static 'js/novo_pedido.js' %}"></script>
+<script src="{% static 'js/novo_pedido.js' %}?v=2"></script>
 {% endblock %}

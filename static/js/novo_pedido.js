@@ -3,7 +3,7 @@ let carrinho = JSON.parse(localStorage.getItem('carrinho_novo_pedido')) || [];
 // ==========================================
 // INICIALIZAÇÃO E FIM DO "FANTASMA"
 // ==========================================
-window.onload = function() {
+window.onload = function () {
     if (window.PEDIDO_ABERTO_ID) {
         if (Array.isArray(window.PEDIDO_JSON_INJETADO) && window.PEDIDO_JSON_INJETADO.length > 0) {
             carrinho = window.PEDIDO_JSON_INJETADO;
@@ -12,6 +12,27 @@ window.onload = function() {
             carrinho = [];
             localStorage.removeItem('carrinho_novo_pedido');
         }
+
+        if (window.PEDIDO_DADOS_INJETADOS) {
+            let d = window.PEDIDO_DADOS_INJETADOS;
+            let selCliente = document.getElementById('selectCliente');
+            let selVendedor = document.getElementById('selectVendedor');
+            let selIndicante = document.getElementById('selectIndicante');
+            let txtObs = document.getElementById('textoObservacoes');
+            let inpDescVal = document.getElementById('inputDescontoValor');
+
+            if (selCliente && d.cliente) selCliente.value = d.cliente;
+            if (selVendedor && d.vendedor) selVendedor.value = d.vendedor;
+            if (selIndicante && d.indicante) selIndicante.value = d.indicante;
+            if (txtObs && d.observacoes) txtObs.value = d.observacoes;
+            if (inpDescVal && d.desconto > 0) {
+                inpDescVal.value = parseFloat(d.desconto).toFixed(2);
+                let totalItens = carrinho.reduce((s, i) => s + ((i.preco_desconto || i.preco) * i.qtd), 0);
+                if (totalItens > 0) {
+                    document.getElementById('inputDescontoPerc').value = ((d.desconto / totalItens) * 100).toFixed(2);
+                }
+            }
+        }
     } else {
         carrinho = [];
         localStorage.removeItem('carrinho_novo_pedido');
@@ -19,10 +40,11 @@ window.onload = function() {
     atualizarTela();
 };
 
+
 // ==========================================
 // 🔌 CONEXÃO COM A BUSCA UNIVERSAL (busca.html)
 // ==========================================
-window.aoSelecionarProdutoBusca = function(botao) {
+window.aoSelecionarProdutoBusca = function (botao) {
     let id = parseInt(botao.getAttribute('data-id'));
     let nome = botao.getAttribute('data-nome');
     let preco = parseFloat(botao.getAttribute('data-preco'));
@@ -49,7 +71,7 @@ function atualizarTela() {
     let html = '';
     let subtotalBruto = 0;
     let totalComDescontoItens = 0;
-    
+
     let isImportado = typeof window.PEDIDO_IMPORTADO_ID !== 'undefined' && window.PEDIDO_IMPORTADO_ID !== null;
     let lockAttr = isImportado ? 'disabled' : '';
     let lockClass = isImportado ? 'd-none' : '';
@@ -57,7 +79,7 @@ function atualizarTela() {
     carrinho.forEach((item, index) => {
         if (item.preco === undefined) item.preco = item.preco_venda || 0;
         if (item.preco_desconto === undefined) item.preco_desconto = item.preco;
-        
+
         let linhaBruto = item.preco * item.qtd;
         let linhaTotal = item.preco_desconto * item.qtd;
         subtotalBruto += linhaBruto;
@@ -96,7 +118,7 @@ function atualizarTela() {
     if (inputValorFinal) {
         if (isImportado) inputValorFinal.disabled = true;
         let descontoPercInput = document.getElementById('inputDescontoPerc');
-        if(descontoPercInput && isImportado) descontoPercInput.disabled = true;
+        if (descontoPercInput && isImportado) descontoPercInput.disabled = true;
     }
 
     if (typeof atualizarResumoCaixa === "function") {
@@ -112,23 +134,23 @@ function atualizarTela() {
     }
 }
 
-window.aplicarDescontoGlobalPorPorcentagem = function() {
+window.aplicarDescontoGlobalPorPorcentagem = function () {
     let perc = parseFloat(document.getElementById('inputDescontoPerc').value) || 0;
     if (perc < 0) perc = 0;
-    
+
     let totalItens = carrinho.reduce((s, i) => s + ((i.preco_desconto || i.preco) * i.qtd), 0);
     let desconto = totalItens * (perc / 100);
-    
+
     document.getElementById('inputDescontoValor').value = desconto.toFixed(2);
     atualizarTela();
 };
 
-window.aplicarDescontoGlobalPorValor = function() {
+window.aplicarDescontoGlobalPorValor = function () {
     let valor = parseFloat(document.getElementById('inputDescontoValor').value) || 0;
     if (valor < 0) valor = 0;
-    
+
     let totalItens = carrinho.reduce((s, i) => s + ((i.preco_desconto || i.preco) * i.qtd), 0);
-    
+
     if (totalItens > 0) {
         let perc = (valor / totalItens) * 100;
         document.getElementById('inputDescontoPerc').value = perc.toFixed(2);
@@ -171,15 +193,15 @@ function abrirModalEditarNome(index) {
     document.getElementById('editItemIndex').value = index;
     let item = carrinho[index];
     document.getElementById('inputNomeCustomizado').value = item.nome_customizado ? item.nome_customizado : item.nome;
-    
+
     let precoBase = item.preco_original_base || item.preco_venda || item.preco;
     document.getElementById('editItemPrecoOriginal').value = precoBase;
     document.getElementById('spanPrecoOriginalBase').innerText = precoBase.toFixed(2).replace('.', ',');
-    
+
     let inputNovoPreco = document.getElementById('inputPrecoCustomizado');
     inputNovoPreco.value = item.preco.toFixed(2);
     inputNovoPreco.min = precoBase;
-    
+
     new bootstrap.Modal(document.getElementById('modalEditarNomeProduto')).show();
 }
 
@@ -188,23 +210,23 @@ function salvarNomeCustomizado() {
     let novoNome = document.getElementById('inputNomeCustomizado').value.trim().toUpperCase();
     let precoBase = parseFloat(document.getElementById('editItemPrecoOriginal').value);
     let novoPreco = parseFloat(document.getElementById('inputPrecoCustomizado').value);
-    
+
     if (novoNome !== "") carrinho[index].nome_customizado = novoNome;
-    else delete carrinho[index].nome_customizado; 
-    
+    else delete carrinho[index].nome_customizado;
+
     if (!isNaN(novoPreco) && novoPreco > precoBase) {
         carrinho[index].preco_original_base = precoBase;
         carrinho[index].preco = novoPreco;
         if (carrinho[index].preco_desconto < precoBase) {
         } else {
-            carrinho[index].preco_desconto = novoPreco; 
+            carrinho[index].preco_desconto = novoPreco;
         }
     } else if (!isNaN(novoPreco) && novoPreco < precoBase) {
-        if(typeof window.mostrarAviso === 'function') window.mostrarAviso("O preço de venda não pode ser menor que o original.", "aviso");
+        if (typeof window.mostrarAviso === 'function') window.mostrarAviso("O preço de venda não pode ser menor que o original.", "aviso");
         else alert("O preço de venda não pode ser menor que o original.");
-        return; 
+        return;
     }
-    
+
     bootstrap.Modal.getInstance(document.getElementById('modalEditarNomeProduto')).hide();
     atualizarTela();
 }
@@ -213,10 +235,10 @@ let indexProdutoFalta = null;
 
 function marcarFalta(index) {
     let item = carrinho[index];
-    if(confirm(`Deseja registrar RUPTURA (Falta de Estoque) para:\n\n${item.nome}\n\nEle será removido do carrinho e a gerência será notificada.`)) {
+    if (confirm(`Deseja registrar RUPTURA (Falta de Estoque) para:\n\n${item.nome}\n\nEle será removido do carrinho e a gerência será notificada.`)) {
         fetch('/api/registrar-ruptura/', {
             method: 'POST',
-            headers: {'Content-Type': 'application/json', 'X-CSRFToken': window.CSRF_TOKEN},
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': window.CSRF_TOKEN },
             body: JSON.stringify({
                 produto_id: item.id,
                 produto_nome: item.nome,
@@ -248,10 +270,10 @@ function carregarSistemaTinto(url) {
     iframe.style.display = 'block';
 }
 
-window.receberTintaDoIframe = function() {
+window.receberTintaDoIframe = function () {
     bootstrap.Modal.getInstance(document.getElementById('modalTintometrico')).hide();
     let carrinhoPDV = JSON.parse(localStorage.getItem('carrinho')) || [];
-    if(carrinhoPDV.length > 0) {
+    if (carrinhoPDV.length > 0) {
         let ultimaTinta = carrinhoPDV[carrinhoPDV.length - 1];
         if (ultimaTinta.id.toString().startsWith('TINTA-')) {
             carrinho.push(ultimaTinta);
@@ -266,11 +288,11 @@ let modalSituacaoEstoqueObj = null;
 
 function consultarSituacaoEstoque(index) {
     let item = carrinho[index];
-    indexProdutoFalta = index; 
-    
+    indexProdutoFalta = index;
+
     document.getElementById('situacaoNomeProduto').innerText = item.nome;
     document.getElementById('situacaoQtdAtual').innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
-    
+
     if (!modalSituacaoEstoqueObj) modalSituacaoEstoqueObj = new bootstrap.Modal(document.getElementById('modalSituacaoEstoque'));
     modalSituacaoEstoqueObj.show();
 
@@ -295,7 +317,7 @@ function consultarSituacaoEstoque(index) {
 // ==========================================
 window.VENDA_FINALIZADA_ID = null;
 
-window.salvarPedidoAPI = function(statusDesejado) {
+window.salvarPedidoAPI = function (statusDesejado) {
     let abertoId = window.PEDIDO_ABERTO_ID || null;
 
     if (typeof carrinho === 'undefined' || carrinho.length === 0) {
@@ -303,20 +325,23 @@ window.salvarPedidoAPI = function(statusDesejado) {
         return;
     }
 
-    let valorFinalText = document.getElementById('txtTotal').innerText.replace('R$ ', '').replace('.', '').replace(',', '.');
-    let valorDescontoText = document.getElementById('txtDesconto').innerText.replace('- R$ ', '').replace('.', '').replace(',', '.');
-    
+    let valorFinalText = document.getElementById('txtTotal').innerText.replace('R$ ', '').replace(/\./g, '').replace(',', '.');
+    let valorDescontoText = document.getElementById('txtDesconto').innerText.replace('- R$ ', '').replace(/\./g, '').replace(',', '.');
+    let descontoVal = parseFloat(valorDescontoText) || 0;
+
     let pacote = {
-        pedido_aberto_id: abertoId, 
+        pedido_aberto_id: abertoId,
         cliente: document.getElementById('selectCliente') ? document.getElementById('selectCliente').value : '',
         indicante: document.getElementById('selectIndicante') ? document.getElementById('selectIndicante').value : '',
         vendedor: document.getElementById('selectVendedor') ? document.getElementById('selectVendedor').value : '',
         status: statusDesejado,
         valor_final: parseFloat(valorFinalText) || 0,
-        desconto: parseFloat(valorDescontoText) || 0,
+        desconto: descontoVal,
+        desconto_comum: descontoVal,
+        desconto_pontos: 0,
         pontos_resgatados: 0,
-        carrinho: carrinho, 
-        pagamentos: [], 
+        carrinho: carrinho,
+        pagamentos: [],
         troco: 0
     };
 
@@ -325,69 +350,70 @@ window.salvarPedidoAPI = function(statusDesejado) {
 
     fetch('/api/salvar-venda/', {
         method: 'POST',
-        headers: {'Content-Type': 'application/json', 'X-CSRFToken': window.CSRF_TOKEN},
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': window.CSRF_TOKEN },
         body: JSON.stringify(pacote)
     })
-    .then(res => res.json())
-    .then(data => {
-        if (data.status === 'sucesso') {
-            if(statusDesejado === 'ABERTO') {
-                window.mostrarAviso('Alterações salvas com sucesso! (Rascunho)', 'sucesso');
-                window.PEDIDO_ABERTO_ID = data.venda_id; 
-            } 
-            else if(statusDesejado === 'ORCAMENTO') {
-                window.mostrarAviso('Orçamento gerado com sucesso!', 'sucesso');
-                localStorage.removeItem('carrinho_novo_pedido');
-                window.VENDA_FINALIZADA_ID = data.venda_id;
-                
-                let modalImpressao = new bootstrap.Modal(document.getElementById('modalImpressao'), {
-                    backdrop: 'static', keyboard: false
-                });
-                modalImpressao.show();
-            } 
-            else if(statusDesejado === 'FINALIZADO') {
-                window.mostrarAviso('Pedido Finalizado e Enviado ao Caixa!', 'sucesso');
-                localStorage.removeItem('carrinho_novo_pedido');
-                window.open(`/venda/ticket-pedido/${data.venda_id}/`, '_blank');
-                setTimeout(() => window.location.href = '/paineldepedidos/', 1000); 
+        .then(res => res.json())
+        .then(data => {
+            if (data.status === 'sucesso') {
+                window.PEDIDO_ABERTO_ID = data.venda_id;
+
+                if (statusDesejado === 'ABERTO') {
+                    window.mostrarAviso('Alterações salvas com sucesso! (Rascunho)', 'sucesso');
+                }
+                else if (statusDesejado === 'ORCAMENTO') {
+                    window.mostrarAviso('Orçamento gerado com sucesso!', 'sucesso');
+                    localStorage.removeItem('carrinho_novo_pedido');
+                    window.VENDA_FINALIZADA_ID = data.venda_id;
+
+                    let modalImpressao = new bootstrap.Modal(document.getElementById('modalImpressao'), {
+                        backdrop: 'static', keyboard: false
+                    });
+                    modalImpressao.show();
+                }
+                else if (statusDesejado === 'FINALIZADO') {
+                    window.mostrarAviso('Pedido Finalizado e Enviado ao Caixa!', 'sucesso');
+                    localStorage.removeItem('carrinho_novo_pedido');
+                    window.open(`/venda/ticket-pedido/${data.venda_id}/`, '_blank');
+                    setTimeout(() => window.location.href = '/paineldepedidos/', 1000);
+                }
+            } else {
+                window.mostrarAviso("Erro ao salvar: " + data.mensagem, 'erro');
             }
-        } else {
-            window.mostrarAviso("Erro ao salvar: " + data.mensagem, 'erro');
-        }
-    })
-    .catch(err => {
-        console.error(err);
-        window.mostrarAviso("Erro de conexão. Tente novamente.", 'erro');
-    });
+        })
+        .catch(err => {
+            console.error(err);
+            window.mostrarAviso("Erro de conexão. Tente novamente.", 'erro');
+        });
 };
 
 // ==========================================
 // 🖨️ ESCOLHA DE IMPRESSÃO DO ORÇAMENTO E CANCELAMENTO
 // ==========================================
-window.escolherImpressao = function(tipo) {
-    if(tipo === 'bobina') {
+window.escolherImpressao = function (tipo) {
+    if (tipo === 'bobina') {
         window.open(`/venda/cupom/${window.VENDA_FINALIZADA_ID}/`, '_blank');
-    } else if(tipo === 'a4') {
+    } else if (tipo === 'a4') {
         window.open(`/venda/cupom-a4/${window.VENDA_FINALIZADA_ID}/`, '_blank');
     }
-    
+
     let modalEl = document.getElementById('modalImpressao');
     let modal = bootstrap.Modal.getInstance(modalEl);
-    if(modal) modal.hide();
-    
+    if (modal) modal.hide();
+
     setTimeout(() => { window.location.href = '/paineldepedidos/'; }, 500);
 };
 
-window.cancelarPedidoAtual = function() {
+window.cancelarPedidoAtual = function () {
     if (!window.PEDIDO_ABERTO_ID) {
         window.location.href = '/paineldepedidos/';
         return;
     }
     let modalEl = document.getElementById('modalCancelarPedido');
-    if(modalEl) new bootstrap.Modal(modalEl).show();
+    if (modalEl) new bootstrap.Modal(modalEl).show();
 };
 
-window.confirmarCancelamentoPedido = function() {
+window.confirmarCancelamentoPedido = function () {
     let motivo = document.getElementById('motivoCancelamentoPedido').value.trim();
     if (motivo.length < 5) {
         window.mostrarAviso("Digite um motivo válido para o cancelamento.", "aviso");
@@ -396,12 +422,12 @@ window.confirmarCancelamentoPedido = function() {
 
     fetch(`/api/pdv/cancelar-pedido/${window.PEDIDO_ABERTO_ID}/`, {
         method: 'POST',
-        headers: {'Content-Type': 'application/json', 'X-CSRFToken': window.CSRF_TOKEN},
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': window.CSRF_TOKEN },
         body: JSON.stringify({ motivo: motivo })
     }).then(res => res.json()).then(data => {
-        if(data.status === 'sucesso'){
+        if (data.status === 'sucesso') {
             localStorage.removeItem('carrinho_novo_pedido');
-            if(typeof BuscaUniversal !== 'undefined') BuscaUniversal.limpar(true);
+            if (typeof BuscaUniversal !== 'undefined') BuscaUniversal.limpar(true);
             window.location.href = '/paineldepedidos/';
         } else {
             window.mostrarAviso("Erro ao cancelar: " + data.mensagem, "erro");
@@ -412,17 +438,17 @@ window.confirmarCancelamentoPedido = function() {
 function marcarFaltaPeloModal() {
     if (indexProdutoFalta === null) return;
     let item = carrinho[indexProdutoFalta];
-    
-    if(confirm(`Deseja registrar RUPTURA (Falta de Estoque) para:\n\n${item.nome}\n\nEle será removido do carrinho e a gerência será notificada.`)) {
+
+    if (confirm(`Deseja registrar RUPTURA (Falta de Estoque) para:\n\n${item.nome}\n\nEle será removido do carrinho e a gerência será notificada.`)) {
         fetch('/api/registrar-ruptura/', {
             method: 'POST',
-            headers: {'Content-Type': 'application/json', 'X-CSRFToken': window.CSRF_TOKEN},
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': window.CSRF_TOKEN },
             body: JSON.stringify({
                 produto_id: item.id,
                 quantidade_perdida: item.qtd
             })
         }).then(res => {
-            if(typeof window.mostrarAviso === 'function') window.mostrarAviso(`Alerta de Ruptura salvo! Produto removido.`, 'sucesso');
+            if (typeof window.mostrarAviso === 'function') window.mostrarAviso(`Alerta de Ruptura salvo! Produto removido.`, 'sucesso');
             else alert("Ruptura salva.");
         }).catch(err => console.error(err));
 
