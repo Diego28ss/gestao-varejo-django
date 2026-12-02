@@ -35,16 +35,18 @@ document.addEventListener("DOMContentLoaded", function () {
 
     if (window.TINTOMETRICO_CONFIG && window.TINTOMETRICO_CONFIG.sucesso) {
         baseAtualNomeExibicao = window.TINTOMETRICO_CONFIG.nomeBase;
-        let embalagemSelect = document.getElementById('selectEmbalagem');
-        let tamanhoBase = "";
+        let tamanhoBase = (window.TINTOMETRICO_CONFIG.tamanho || "").trim();
 
-        let idEmbalagemUrl = new URLSearchParams(window.location.search).get('embalagem');
-        if (idEmbalagemUrl) {
-            let optionCorreta = Array.from(embalagemSelect.options).find(opt => opt.value === idEmbalagemUrl);
-            if (optionCorreta) tamanhoBase = optionCorreta.text.trim();
-        }
-        if (!tamanhoBase || tamanhoBase.includes("--")) {
-            tamanhoBase = embalagemSelect.options[embalagemSelect.selectedIndex].text.trim();
+        if (!tamanhoBase) {
+            let embalagemSelect = document.getElementById('selectEmbalagem');
+            let idEmbalagemUrl = new URLSearchParams(window.location.search).get('embalagem');
+            if (idEmbalagemUrl && embalagemSelect) {
+                let optionCorreta = Array.from(embalagemSelect.options).find(opt => opt.value === idEmbalagemUrl);
+                if (optionCorreta) tamanhoBase = optionCorreta.text.trim();
+            }
+            if ((!tamanhoBase || tamanhoBase.includes("--")) && embalagemSelect && embalagemSelect.selectedIndex >= 0) {
+                tamanhoBase = embalagemSelect.options[embalagemSelect.selectedIndex].text.trim();
+            }
         }
 
         produtoTamanhoFinal = tamanhoBase;
@@ -92,7 +94,7 @@ window.aoSelecionarProdutoBusca = function (botao) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
             nome_base: baseAtualNomeExibicao,
-            tamanho: produtoTamanhoFinal, // 🚀 CORREÇÃO: Envia a string "3.60 L"
+            tamanho: produtoTamanhoFinal,
             cod_interno: codInterno
         })
     })
@@ -102,7 +104,6 @@ window.aoSelecionarProdutoBusca = function (botao) {
                 if (typeof window.mostrarAviso === 'function') {
                     window.mostrarAviso("Base vinculada com sucesso! Recarregando dados...", "sucesso");
                 }
-                // Como a vinculação deu certo, recarregamos a página para ele refazer o cálculo financeiro perfeitamente
                 setTimeout(() => { window.location.reload(); }, 1500);
             } else {
                 if (typeof window.mostrarAviso === 'function') window.mostrarAviso(data.mensagem, "erro");
@@ -130,7 +131,7 @@ function desvincularBaseAtual() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
             nome_base: baseAtualNomeExibicao,
-            tamanho: produtoTamanhoFinal // 🚀 CORREÇÃO: Envia a string "3.60 L"
+            tamanho: produtoTamanhoFinal
         })
     })
         .then(response => response.json())
@@ -192,7 +193,6 @@ function aplicarDadosBaseNaTela(data) {
 
     // 🚀 SUCESSO = BASE ESTÁ VINCULADA
     if (data.status === 'sucesso') {
-        // Mostra o botão vermelho de desvincular!
         document.getElementById('codInternoDisplay').innerHTML = `
             <button class="btn btn-sm btn-outline-danger fw-bold" onclick="desvincularBaseAtual()" title="Desvincular Base Atual">
                 <i class="bi bi-x-circle-fill"></i> ${data.dados.cod_interno}
@@ -267,7 +267,6 @@ function aplicarDadosBaseNaTela(data) {
 
     } else {
         // 🚀 ERRO = BASE NÃO VINCULADA: Exibe o botão de VINCULAR!
-
         document.getElementById('codInternoDisplay').innerHTML = `
             <button class="btn btn-sm text-white fw-bold shadow-sm" style="background-color: var(--varejo-primary);" onclick="abrirModalTrocaBase()">
                 <i class="bi bi-link"></i> VINCULAR BASE DO ESTOQUE
@@ -413,10 +412,9 @@ function enviarParaPDV() {
         nomeLinha = selectLinha.options[selectLinha.selectedIndex].text.replace(' ❌', '').trim();
     }
 
-    // 🚀 FASE 19: Concatena o tamanho da embalagem ao nome do produto final
     let embalagemTexto = "";
     if (produtoTamanhoFinal) {
-        embalagemTexto = ` ${produtoTamanhoFinal}`; // Adiciona espaço e ex: "3.6L"
+        embalagemTexto = ` ${produtoTamanhoFinal}`;
     }
 
     let nomeProdutoFinal = `${baseAtualNomeExibicao} - ${nomeCor} (Cód: ${codigoTecnico})${embalagemTexto}`;

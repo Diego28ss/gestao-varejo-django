@@ -42,16 +42,16 @@
             
             <div class="col-md-4 position-relative">
                 <label class="form-label small fw-bold text-muted mb-1">Cor (Busca)</label>
-                <input type="text" id="inputBuscaCor" name="cor" class="form-control" placeholder="Digite o nome ou código da cor..." value="{{ filtros.cor }}" autocomplete="off" onkeyup="buscarCoresAoDigitar(this.value)" required>
+                <input type="text" id="inputBuscaCor" name="cor" class="form-control" placeholder="Digite o nome ou código da cor..." value="" autocomplete="off" onkeyup="buscarCoresAoDigitar(this.value)" required>
                 <div id="resultadosBuscaCor" class="list-group shadow-lg position-absolute w-100 mt-1" style="z-index: 1000; display: none; max-height: 250px; overflow-y: auto;"></div>
             </div>
             
             <div class="col-md-3">
                 <label class="form-label small fw-bold text-muted mb-1">Produto (Linha)</label>
                 <select name="linha" class="form-select" required>
-                    <option value="">-- Selecione --</option>
+                    <option value="" selected>-- Selecione --</option>
                     {% for l in linhas %}
-                        <option value="{{ l.id }}" {% if filtros.linha == l.id|stringformat:"s" %}selected{% endif %}>{{ l.nome }}</option>
+                        <option value="{{ l.id }}">{{ l.nome }}</option>
                     {% endfor %}
                 </select>
             </div>
@@ -59,9 +59,9 @@
             <div class="col-md-3">
                 <label class="form-label small fw-bold text-muted mb-1">Embalagem</label>
                 <select id="selectEmbalagem" name="embalagem" class="form-select" required>
-                    <option value="">-- Selecione --</option>
+                    <option value="" selected>-- Selecione --</option>
                     {% for e in embalagens %}
-                        <option value="{{ e.id }}" {% if filtros.embalagem == e.id|stringformat:"s" %}selected{% endif %}>{{ e.tamanho }}</option>
+                        <option value="{{ e.id }}">{{ e.tamanho }}</option>
                     {% endfor %}
                 </select>
             </div>
@@ -88,7 +88,6 @@
                 </div>
                 <div class="card-body bg-light">
                     <ul class="list-group list-group-flush border rounded mb-3 shadow-sm">
-                        <!-- 🚀 ADICIONADO O TAMANHO DA EMBALAGEM ABAIXO DA BASE -->
                         <li class="list-group-item bg-white flex-column align-items-start">
                             <div class="d-flex justify-content-between align-items-center w-100">
                                 <span class="small text-muted fw-bold">Base Exigida:</span>
@@ -104,7 +103,6 @@
                             <span class="fw-bold fs-6 text-brand-dark">{{ resultado.cor_encontrada|upper }} <small class="text-muted">(Cód: {{ resultado.codigo_tecnico }})</small></span>
                         </li>
                         
-                        <!-- 🚀 BOTÃO CLICÁVEL COM BASE NA VINCULAÇÃO -->
                         <li class="list-group-item d-flex justify-content-between align-items-center bg-white">
                             <span class="small text-muted fw-bold">Cód. Barras (Base):</span>
                             <span id="codBarrasDisplay">Buscando...</span> 
@@ -252,12 +250,13 @@
 
 {% block scripts %}
 <script>
-    // 🚀 Passando o ID da Embalagem para o JS saber com qual base fazer o vínculo!
+    // 🚀 Passando o ID e o Tamanho da Embalagem para o JS saber com qual base fazer o vínculo!
     window.TINTOMETRICO_CONFIG = {
         {% if resultado %}
         sucesso: {% if resultado.sucesso %}true{% else %}false{% endif %},
         nomeBase: "{{ resultado.nome_base|escapejs }}",
-        embalagem_id: "{{ filtros.embalagem|escapejs }}", 
+        embalagem_id: "{{ filtros.embalagem|escapejs }}",
+        tamanho: "{{ filtros.tamanho|escapejs }}",
         vendaCorantes: parseFloat("{{ resultado.venda_corantes|stringformat:'f' }}".replace(',', '.')) || 0,
         custoCorantes: parseFloat("{{ resultado.custo_corantes|stringformat:'f' }}".replace(',', '.')) || 0,
         corEncontrada: "{{ resultado.cor_encontrada|escapejs }}",
@@ -268,5 +267,5 @@
         urlPdv: "{% url 'tela_pdv' %}"
     };
 </script>
-<script src="{% static 'js/tintometrico.js' %}?v=2"></script>
+<script src="{% static 'js/tintometrico.js' %}?v=3"></script>
 {% endblock %}
