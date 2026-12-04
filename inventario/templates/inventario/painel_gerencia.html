@@ -43,7 +43,8 @@
             </div>
         </div>
 
-        <!-- Card: Centro Fiscal (Acesso Livre) -->
+        <!-- Card: Centro Fiscal (Controlado pelos 3 estados no Painel DEV) -->
+        {% if status_modulo_fiscal == 'ATIVO' %}
         <div class="col-md-3">
             <div class="card h-100 shadow-sm card-painel bg-white">
                 <a href="/gerenciapainel/centrofiscal/" class="card-body text-decoration-none d-flex flex-column justify-content-center align-items-center">
@@ -52,6 +53,16 @@
                 </a>
             </div>
         </div>
+        {% elif status_modulo_fiscal == 'TRAVADO' %}
+        <div class="col-md-3">
+            <div class="card h-100 shadow-sm card-painel bg-light" style="opacity: 0.85;">
+                <a href="javascript:void(0)" onclick="abrirModalModuloTravado('Módulo Fiscal')" class="card-body text-decoration-none d-flex flex-column justify-content-center align-items-center">
+                    <i class="bi bi-receipt-cutoff" style="font-size: 3.5rem; color: #6c757d;"></i>
+                    <h5 class="mt-3 fw-bold text-secondary">Centro Fiscal 🔒</h5>
+                </a>
+            </div>
+        </div>
+        {% endif %}
 
         <!-- Card: Relatórios (Acesso Livre, as travas estão dentro da tela) -->
         <div class="col-md-3">

@@ -1,18 +1,17 @@
-from django.db.models import Q
 from inventario.models import Clientes, ConfiguracaoPontos, Vendas
+
 
 def processar_listagem_clientes(query=''):
     """ Aplica os filtros de busca em memória para suportar campos criptografados """
     clientes_todos = Clientes.objects.all()
-    
+
     if query:
         query_lower = query.lower()
         clientes_db = []
         for c in clientes_todos:
-            # Compara os dados descriptografados em memória de forma segura
             if (
-                (c.nome and query_lower in c.nome.lower()) or 
-                (c.cpf and query_lower in str(c.cpf).lower()) or 
+                (c.nome and query_lower in c.nome.lower()) or
+                (c.cpf and query_lower in str(c.cpf).lower()) or
                 (c.telefone and query_lower in str(c.telefone).lower())
             ):
                 clientes_db.append(c)
@@ -27,9 +26,13 @@ def processar_listagem_clientes(query=''):
     for c in clientes_db:
         pontos = int(c.pontos) if c.pontos else 0
         c.saldo_reais = (pontos / taxa_resgate) * valor_moeda if taxa_resgate > 0 else 0.00
+        # Normaliza visualmente registros legados marcados como PINTOR para INDICANTE
+        if c.tipo and 'PINTOR' in c.tipo.upper():
+            c.tipo = c.tipo.upper().replace('PINTOR', 'INDICANTE')
         lista_clientes.append(c)
 
     return lista_clientes
+
 
 def salvar_cliente(dados, cliente_id=None):
     """ Valida barreiras fiscais e duplicação em memória antes de salvar """
@@ -43,14 +46,13 @@ def salvar_cliente(dados, cliente_id=None):
     cpf_digitado = dados.get('cpf', '').strip()
     cnpj_digitado = dados.get('cnpj', '').strip()
 
-    # Validação de duplicidade em memória (evita erro de lookup em EncryptedCharField)
     for c in Clientes.objects.all():
         if cliente_id and str(c.id) == str(cliente_id):
             continue
-        
+
         if tipo_pessoa == 'PF' and cpf_digitado and c.cpf == cpf_digitado:
             raise ValueError(f"⚠️ Erro de Duplicidade: O CPF {cpf_digitado} já está em uso.")
-            
+
         elif tipo_pessoa == 'PJ' and cnpj_digitado and c.cnpj == cnpj_digitado:
             raise ValueError(f"⚠️ Erro de Duplicidade: O CNPJ {cnpj_digitado} já está em uso.")
 
@@ -78,7 +80,7 @@ def salvar_cliente(dados, cliente_id=None):
         cliente.ind_ie = dados.get('ind_ie', '9')
 
     cliente.cep = dados.get('cep', '')
-    cliente.endereco = dados.get('endereco', '') 
+    cliente.endereco = dados.get('endereco', '')
     cliente.numero = dados.get('numero', '')
     cliente.complemento = dados.get('complemento', '')
     cliente.bairro = dados.get('bairro', '')
@@ -87,12 +89,15 @@ def salvar_cliente(dados, cliente_id=None):
     cliente.codigo_ibge = dados.get('codigo_ibge', '')
 
     tipos = []
-    if dados.get('check_cliente'): tipos.append("CLIENTE")
-    if dados.get('check_pintor'): tipos.append("PINTOR")
+    if dados.get('check_cliente'):
+        tipos.append("CLIENTE")
+    if dados.get('check_indicante') or dados.get('check_pintor'):
+        tipos.append("INDICANTE")
     cliente.tipo = ", ".join(tipos) if tipos else "CLIENTE"
 
     cliente.save()
     return cliente
+
 
 def buscar_historico(cliente_id, termo_busca):
     """ Centraliza a lógica do histórico, pesquisando por ID ou nome legado """
@@ -105,7 +110,7 @@ def buscar_historico(cliente_id, termo_busca):
                 historico = Vendas.objects.filter(cliente__iexact=cliente_banco.nome, status__iexact='FATURADO').order_by('-data_venda')
     elif termo_busca:
         historico = Vendas.objects.filter(cliente__iexact=termo_busca, status__iexact='FATURADO').order_by('-data_venda')
-    
+
     dados = []
     for v in historico:
         nome_vendedor = 'SISTEMA'
@@ -119,8 +124,9 @@ def buscar_historico(cliente_id, termo_busca):
             'vendedor': nome_vendedor.upper()
         })
     return dados
-    
-def atualizar_regras_fidelidade(acumulo_cliente, acumulo_pintor):
+
+
+def atualizar_regras_fidelidade(acumulo_cliente, acumulo_indicante):
     """ Salva as regras de pontos com divisor padrão """
     resgate_universal = 100
     conf_cli, _ = ConfiguracaoPontos.objects.get_or_create(tipo_usuario='CLIENTE')
@@ -129,9 +135,16 @@ def atualizar_regras_fidelidade(acumulo_cliente, acumulo_pintor):
     conf_cli.valor_resgate_reais = 1.00
     conf_cli.save()
 
-    conf_pin, _ = ConfiguracaoPontos.objects.get_or_create(tipo_usuario='PINTOR')
-    conf_pin.pontos_por_real = acumulo_pintor
-    conf_pin.pontos_necessarios_resgate = resgate_universal 
-    conf_pin.valor_resgate_reais = 1.00
-    conf_pin.save()
+    conf_ind = ConfiguracaoPontos.objects.filter(tipo_usuario='INDICANTE').first()
+    if not conf_ind:
+        conf_ind = ConfiguracaoPontos.objects.filter(tipo_usuario='PINTOR').first()
+    if not conf_ind:
+        conf_ind = ConfiguracaoPontos(tipo_usuario='INDICANTE')
+    else:
+        conf_ind.tipo_usuario = 'INDICANTE'
+
+    conf_ind.pontos_por_real = acumulo_indicante
+    conf_ind.pontos_necessarios_resgate = resgate_universal
+    conf_ind.valor_resgate_reais = 1.00
+    conf_ind.save()
     

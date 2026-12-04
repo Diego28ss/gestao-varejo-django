@@ -3,7 +3,6 @@
 <nav class="navbar navbar-expand-lg">
     <div class="container-fluid">
         <a class="navbar-brand fw-bold d-flex align-items-center" href="{% url 'painel_principal' %}">
-            <!-- 🚀 Logo TecVarejo -->
             <img src="{% static 'img/tecvarejoicone.jpg' %}" alt="Logo TecVarejo" class="rounded me-2 shadow-sm" style="width: 35px; height: 35px; object-fit: cover;">
             <span><span style="color: var(--branco);">Tec</span><span style="color: var(--turquesa-automacao);">Varejo</span></span>
         </a>
@@ -18,14 +17,16 @@
                         <i class="bi bi-file-earmark-text me-1"></i> Pedidos
                     </a>
                 </li>
-                <!-- 🚀 Alterado para direcionar para o painel de PDV (Lobby / Caixas Abertos) -->
                 <li class="nav-item"><a class="nav-link" href="{% url 'tela_painel_pdv' %}" target="_blank"><i class="bi bi-cart3 me-1"></i> PDV</a></li>
                 <li class="nav-item"><a class="nav-link" href="{% url 'tela_painel_estoque' %}" target="_blank"><i class="bi bi-box-seam me-1"></i> Estoque</a></li>
                 <li class="nav-item"><a class="nav-link" href="{% url 'tela_consultar_clientes' %}" target="_blank"><i class="bi bi-people me-1"></i> Clientes</a></li>
+                {% if status_modulo_tintometrico == 'ATIVO' %}
                 <li class="nav-item"><a class="nav-link" href="{% url 'painel_tintometrico' %}" target="_blank"><i class="bi bi-droplet-half me-1"></i> Tintométrico</a></li>
+                {% elif status_modulo_tintometrico == 'TRAVADO' %}
+                <li class="nav-item"><a class="nav-link opacity-75" href="javascript:void(0)" onclick="abrirModalModuloTravado('Módulo Tintométrico')"><i class="bi bi-lock-fill text-warning me-1"></i> Tintométrico</a></li>
+                {% endif %}
                 <li class="nav-item"><a class="nav-link" href="{% url 'tela_painel_gerencia' %}" target="_blank"><i class="bi bi-bar-chart-line me-1"></i> Gerência</a></li>
                 
-                <!-- 🚀 BOTÃO INVISÍVEL: SÓ O DEV VÊ -->
                 {% if request.session.perfil_usuario == 'DEV' %}
                 <li class="nav-item ms-2">
                     <a class="nav-link fw-bold shadow-sm" href="{% url 'tela_painel_dev' %}" style="background-color: #1a1a1a; color: #00ffcc !important; border-radius: 8px; border-left: 4px solid #00ffcc; padding: 8px 15px;">

@@ -3,7 +3,7 @@
 {% block content %}
 <div class="mb-4">
     <h3 class="fw-bold text-secondary"><i class="bi bi-gear-fill"></i> Manutenção de Fidelidade</h3>
-    <p class="text-muted small">Configure as regras de acúmulo e comissão da JB Tintas.</p>
+    <p class="text-muted small">Configure as regras de acúmulo e retorno de pontos da loja.</p>
 </div>
 
 <form method="POST" action="{% url 'salvar_configuracao_pontos' %}" class="card shadow-sm border-0 p-4">
@@ -21,10 +21,10 @@
                 <span class="input-group-text bg-light">Pontos (% de volta)</span>
             </div>
 
-            <label class="form-label small fw-bold text-secondary">Para o PINTOR (Pontos a cada R$ 1 indicado)</label>
+            <label class="form-label small fw-bold text-secondary">Para o INDICANTE (Pontos a cada R$ 1 indicado)</label>
             <div class="input-group shadow-sm">
                 <span class="input-group-text bg-light fw-bold">R$ 1,00 =</span>
-                <input type="number" name="acumulo_pintor" class="form-control text-center fw-bold fs-5 border-warning" value="{{ conf_pintor.pontos_por_real|default:1 }}" min="1" required>
+                <input type="number" name="acumulo_indicante" class="form-control text-center fw-bold fs-5 border-warning" value="{{ conf_indicante.pontos_por_real|default:1 }}" min="1" required>
                 <span class="input-group-text bg-light">Pontos (% de volta)</span>
             </div>
         </div>
@@ -38,7 +38,6 @@
 
             <label class="form-label small fw-bold text-secondary">Taxa de Conversão Universal (Bloqueada)</label>
             <div class="input-group shadow-sm mb-3">
-                <!-- 🚀 TRAVA VISUAL: Valor fixo em 100 e campo em modo de leitura (readonly) -->
                 <input type="number" name="resgate_universal" class="form-control text-center fw-bold fs-3 text-success border-success bg-light" value="100" readonly>
                 <span class="input-group-text bg-success text-white fw-bold fs-5">Pontos = R$ 1,00</span>
             </div>

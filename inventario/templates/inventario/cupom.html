@@ -28,14 +28,12 @@
 <body onload="window.print()">
 
     <div class="text-center">
-        <div style="font-size: 18px;">{{ loja.razao_social|default:"JB TINTAS" }}</div>
-        <div>CNPJ: {{ loja.cnpj|default:"36.848.840.0001/56" }}</div>
+        <div style="font-size: 18px;">{{ loja.razao_social|default:"TECVAREJO" }}</div>
+        {% if loja.cnpj %}<div>CNPJ: {{ loja.cnpj }}</div>{% endif %}
         {% if loja.endereco %}
-        <div>{{ loja.endereco|linebreaksbr }}</div>
-        {% else %}
-        <div>RUA CAICARA DO RIO DO VENTO, 617<br>PARQUE CISPER - 03817-000<br>SAO PAULO SP</div>
+            <div>{{ loja.endereco }}{% if loja.numero %}, {{ loja.numero }}{% endif %}<br>{% if loja.bairro %}{{ loja.bairro }} - {% endif %}{% if loja.cidade %}{{ loja.cidade }} {{ loja.estado }}{% endif %}</div>
         {% endif %}
-        <div>TEL: {{ loja.telefone|default:"11 2096-9993" }}</div>
+        {% if loja.telefone %}<div>TEL: {{ loja.telefone }}</div>{% endif %}
     </div>
 
     <div class="divider"></div>
@@ -43,7 +41,6 @@
     <div class="text-left">
         <div>PEDIDO Nº: {{ venda.id }}</div>
         <div>DATA: {{ venda.data_venda|date:"d/m/Y H:i:s" }}</div>
-        <!-- 🚀 CORREÇÃO DO NOME DO CLIENTE -->
         <div>CLIENTE: {% if venda.cliente_link %}{{ venda.cliente_link.nome }}{% elif venda.cliente and venda.cliente != 'None' and venda.cliente != '' %}{{ venda.cliente }}{% else %}CONSUMIDOR FINAL{% endif %}</div>
         <div>VENDEDOR: {% if venda.vendedor %}{{ venda.vendedor }}{% else %}SISTEMA{% endif %}</div>
     </div>
@@ -64,7 +61,6 @@
 
     <div class="divider"></div>
 
-    <!-- ÁREA DE PRODUTOS INJETADA VIA JS PARA CÁLCULO PRECISO -->
     <div id="lista-itens" style="width: 100%;"></div>
 
     <div class="divider"></div>
@@ -96,7 +92,6 @@
         <div>VOLTE SEMPRE!</div>
     </div>
 
-    <!-- 🚀 CÁLCULO MATEMÁTICO REAL INLINE -->
     <script>
         document.addEventListener("DOMContentLoaded", function() {
             let itens = JSON.parse(`{{ venda.cupom_texto|default:"[]"|escapejs }}`);

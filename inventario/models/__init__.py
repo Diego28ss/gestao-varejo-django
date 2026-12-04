@@ -8,8 +8,9 @@ from .configuracoes import (
 )
 from .pessoas import Clientes, Usuarios
 from .produtos import (
-    SessaoEstoque, Marca, Familia, Produtos, RupturaEstoque, 
-    InventarioSessao, InventarioItem, Kardex, AlertaPreco, AuditoriaEstoque
+    SessaoEstoque, Marca, Familia, UnidadeMedida, Produtos, RupturaEstoque, 
+    InventarioSessao, InventarioItem, Kardex, AlertaPreco, AuditoriaEstoque,
+    HistoricoCodigoBarras
 )
 from .vendas import Vendas, DadosNF
 from .tintometrico import RelacaoEmbalagensTintometrico

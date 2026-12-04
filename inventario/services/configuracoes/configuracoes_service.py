@@ -1,19 +1,14 @@
-from inventario.models import Familia, Marca
+from inventario.models import Familia, Marca, UnidadeMedida
 from inventario.models.configuracoes import ConfiguracaoSistema, ConfiguracaoEmissor
-from django.db import connections
+
 
 def obter_dados_auxiliares():
     """ Busca marcas, famílias e unidades para a tela de configurações """
     familias = Familia.objects.all().order_by('nome')
     marcas = Marca.objects.all().order_by('nome')
-    unidades = []
-    try:
-        with connections['default'].cursor() as cursor:
-            cursor.execute("SELECT id, nome FROM inventario_un ORDER BY nome")
-            unidades = [{'id': row[0], 'nome': row[1]} for row in cursor.fetchall()]
-    except Exception:
-        pass
+    unidades = UnidadeMedida.objects.all().order_by('nome')
     return familias, marcas, unidades
+
 
 def processar_salvamento_configuracoes(origem, dados):
     """ Centraliza a lógica de atualização das tabelas de configuração """
@@ -41,12 +36,15 @@ def processar_salvamento_configuracoes(origem, dados):
 
     elif origem in ['fidelidade', 'estoque']:
         config, _ = ConfiguracaoSistema.objects.get_or_create(id=1)
-        dias = dados.get('dias_seguranca')
-        if dias: 
-            config.dias_seguranca_estoque = int(dias)
-            
-        if 'pontuacao_cliente' in dados or 'pontuacao_pintor' in dados or origem == 'fidelidade':
+        if origem == 'estoque':
+            dias = dados.get('dias_seguranca')
+            if dias:
+                config.dias_seguranca_estoque = int(dias)
+            config.modulo_tintometrico_ativo = dados.get('modulo_tintometrico_ativo') == 'on'
+
+        if origem == 'fidelidade':
             config.modulo_pontuacao_cliente_ativo = dados.get('pontuacao_cliente') == 'on'
             config.modulo_pontuacao_pintor_ativo = dados.get('pontuacao_pintor') == 'on'
+
         config.save()
         

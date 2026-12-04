@@ -9,7 +9,7 @@
             <h4 class="mb-0 fw-bold text-white">
                 <i class="bi bi-terminal-fill me-2" style="color: #00ffcc;"></i> Console do Desenvolvedor
             </h4>
-            <small class="fw-bold" style="color: #a0a0a0;">Configurações Globais, Arquitetura e Multi-Lojas</small>
+            <small class="fw-bold" style="color: #a0a0a0;">Configurações Globais, Módulos Contratados e Multi-Lojas</small>
         </div>
         <div>
             <button class="btn fw-bold shadow-sm px-4" style="background-color: #00ffcc; color: #000;" data-bs-toggle="modal" data-bs-target="#modalLoja">
@@ -18,7 +18,51 @@
         </div>
     </div>
 
-    <!-- 🚀 NOVO CARD: CONTROLO DE AMBIENTES FISCAIS SEFAZ -->
+    <!-- 🚀 CONTROLE DE MÓDULOS DO SISTEMA (ATIVO / DESLIGADO / TRAVADO) -->
+    <div class="card shadow border-0 mb-4">
+        <div class="card-header py-3 border-bottom border-2 text-white" style="background-color: #0D1B4C;">
+            <h5 class="mb-0 fw-bold">
+                <i class="bi bi-toggles me-2" style="color: #00ffcc;"></i> Controle de Módulos Contratados
+            </h5>
+        </div>
+        <div class="card-body bg-light">
+            <form method="POST" action="{% url 'salvar_modulos_dev' %}">
+                {% csrf_token %}
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold text-dark">
+                            <i class="bi bi-droplet-half text-danger me-1"></i> Módulo Tintométrico (Máquina de Tintas)
+                        </label>
+                        <select name="status_modulo_tintometrico" class="form-select border-dark fw-bold shadow-sm">
+                            <option value="ATIVO" {% if config.status_modulo_tintometrico == 'ATIVO' %}selected{% endif %}>🟢 ATIVO (Botões visíveis e acesso liberado)</option>
+                            <option value="DESLIGADO" {% if config.status_modulo_tintometrico == 'DESLIGADO' %}selected{% endif %}>⚫ DESLIGADO (Oculta botões e bloqueia rotas)</option>
+                            <option value="TRAVADO" {% if config.status_modulo_tintometrico == 'TRAVADO' %}selected{% endif %}>🔒 TRAVADO (Exibe cadeado 🔒 com aviso comercial)</option>
+                        </select>
+                        <small class="text-muted d-block mt-1">Controla Painel Principal, PDV, Novo Pedido, Estoque e rotas <code>/tintometricopainel/</code>.</small>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold text-dark">
+                            <i class="bi bi-receipt-cutoff text-primary me-1"></i> Módulo Fiscal (NF-e, NFC-e e Devoluções)
+                        </label>
+                        <select name="status_modulo_fiscal" class="form-select border-dark fw-bold shadow-sm">
+                            <option value="ATIVO" {% if config.status_modulo_fiscal == 'ATIVO' %}selected{% endif %}>🟢 ATIVO (Botões visíveis e acesso liberado)</option>
+                            <option value="DESLIGADO" {% if config.status_modulo_fiscal == 'DESLIGADO' %}selected{% endif %}>⚫ DESLIGADO (Oculta botões e bloqueia rotas)</option>
+                            <option value="TRAVADO" {% if config.status_modulo_fiscal == 'TRAVADO' %}selected{% endif %}>🔒 TRAVADO (Exibe cadeado 🔒 com aviso comercial)</option>
+                        </select>
+                        <small class="text-muted d-block mt-1">Controla Centro Fiscal, emissão/consulta de NF-e, NFC-e e Devoluções.</small>
+                    </div>
+                </div>
+                <div class="mt-3 text-end">
+                    <button type="submit" class="btn fw-bold shadow-sm px-4 py-2" style="background-color: #00ffcc; color: #000;">
+                        <i class="bi bi-check2-circle me-1"></i> Salvar Status dos Módulos
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- CONTROLE DE AMBIENTES FISCAIS SEFAZ -->
     <div class="card shadow border-0 mb-4">
         <div class="card-header py-3 border-bottom border-2 text-white" style="background-color: #212529;">
             <h5 class="mb-0 fw-bold">
@@ -125,7 +169,7 @@
             <div class="modal-body p-4 bg-light">
                 <div class="mb-3">
                     <label class="form-label fw-bold text-dark">Nome da Loja/Filial:</label>
-                    <input type="text" name="nome" id="loja_nome" class="form-control form-control-lg border-dark shadow-sm" placeholder="Ex: Matriz - JB Tintas São Paulo" required>
+                    <input type="text" name="nome" id="loja_nome" class="form-control form-control-lg border-dark shadow-sm" placeholder="Ex: Matriz Centro" required>
                 </div>
 
                 <div class="mb-3">

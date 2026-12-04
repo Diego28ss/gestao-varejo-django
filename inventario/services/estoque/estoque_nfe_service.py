@@ -1,7 +1,11 @@
 import xml.etree.ElementTree as ET
 from django.db import transaction
 from django.db.models import F
-from inventario.models import Produtos, InventarioSessao, AlertaPreco
+from inventario.models import (
+    Produtos, InventarioSessao, AlertaPreco, AuditoriaEstoque,
+    UnidadeMedida, HistoricoCodigoBarras
+)
+
 
 def processar_xml_nfe(xml_file):
     """ Serviço puro para ler, converter e estruturar os dados de um XML de NFe """
@@ -9,12 +13,13 @@ def processar_xml_nfe(xml_file):
     root = tree.getroot()
     ns = {'ns': 'http://www.portalfiscal.inf.br/nfe'}
     infNFe = root.find('.//ns:infNFe', ns)
-    
-    if infNFe is None: 
+
+    if infNFe is None:
         raise ValueError('NFe inválida ou corrompida.')
 
     def get_text(node, path, default=''):
-        if node is None: return default
+        if node is None:
+            return default
         el = node.find(path, ns)
         return el.text if el is not None else default
 
@@ -95,18 +100,26 @@ def processar_xml_nfe(xml_file):
         imposto = det.find('ns:imposto', ns)
         icms_node = imposto.find('.//ns:ICMS/*', ns) if imposto else None
         ipi_node = imposto.find('.//ns:IPI/*/ns:pIPI', ns) if imposto else None
-        
+
         cst = get_text(icms_node, 'ns:CST') if get_text(icms_node, 'ns:CST') else get_text(icms_node, 'ns:CSOSN')
         picms = get_text(icms_node, 'ns:pICMS', '0.00')
         pipi = ipi_node.text if ipi_node is not None else '0.00'
 
         cod_forn_xml = get_text(prod, 'ns:cProd')
         cod_barras_xml = get_text(prod, 'ns:cEAN', 'SEM GTIN')
+        unidade_xml = get_text(prod, 'ns:uCom', 'UN').strip().upper()
+
+        # Cadastra automaticamente a unidade de medida lida do XML em Auxiliares (bloqueada p/ edição/exclusão)
+        if unidade_xml:
+            UnidadeMedida.objects.get_or_create(
+                nome=unidade_xml,
+                defaults={'criada_por_xml': True}
+            )
 
         cod_interno_vinculado = ""
         nome_interno_vinculado = ""
         estoque_interno_vinculado = 0
-        
+
         # Lógica de vínculo automático
         if cod_forn_xml:
             prod_db = Produtos.objects.filter(cod_forn=cod_forn_xml, status='ATIVO').first()
@@ -121,11 +134,11 @@ def processar_xml_nfe(xml_file):
             'id_linha': idx + 1,
             'codigo_fornecedor': cod_forn_xml,
             'cod_barras': cod_barras_xml,
-            'ncm': get_text(prod, 'ns:NCM', ''),                 
+            'ncm': get_text(prod, 'ns:NCM', ''),
             'descricao': get_text(prod, 'ns:xProd'),
             'cfop_origem': get_text(prod, 'ns:CFOP'),
             'qtd': get_text(prod, 'ns:qCom', '0'),
-            'unidade': get_text(prod, 'ns:uCom'),
+            'unidade': unidade_xml,
             'v_unitario': get_text(prod, 'ns:vUnCom', '0'),
             'v_total': get_text(prod, 'ns:vProd', '0'),
             'cst_csosn': cst,
@@ -156,15 +169,12 @@ def processar_xml_nfe(xml_file):
     }
 
 
-def efetivar_lote_nfe(itens, operador):
-    """ Regra de negócio pura: Valida estoque negativo, atualiza estoques, custos, gera alertas e audita a entrada """
-    from django.db.models import F
-    from inventario.models import Produtos, InventarioSessao, AlertaPreco, AuditoriaEstoque
-    
+def efetivar_lote_nfe(itens, operador, numero_nfe=''):
+    """ Regra de negócio pura: Valida estoque negativo, atualiza estoques, custos, unidades, código de barras e audita a entrada """
     if InventarioSessao.objects.filter(status='ABERTO').exists():
         raise ValueError('BLOQUEADO: Existem inventários ABERTOS. Finalize ou cancele-os antes de importar Notas Fiscais.')
 
-    if not itens: 
+    if not itens:
         raise ValueError('Nenhum produto foi enviado para o estoque.')
 
     # Trava de segurança: impede entrada de NFe em produtos com estoque negativado (< 0)
@@ -182,7 +192,7 @@ def efetivar_lote_nfe(itens, operador):
         raise ValueError(
             f"ENTRADA BLOQUEADA: Os seguintes produtos estão com estoque negativado e precisam ser ajustados para 0 ou mais no Acerto Rápido antes de finalizar a nota: {lista_str}"
         )
-        
+
     produtos_atualizados = 0
 
     with transaction.atomic():
@@ -190,22 +200,22 @@ def efetivar_lote_nfe(itens, operador):
             cod_interno = item.get('codigo_interno')
             qtd_final = int(item.get('qtd_final', 0))
             custo_unitario_nfe = float(item.get('custo_unitario', 0.0))
-            
+
             if cod_interno and qtd_final > 0:
                 produto = Produtos.objects.filter(cod_interno=cod_interno).first()
                 if produto:
                     estoque_anterior = float(produto.estoque_atual)
-                    
+
                     produto.estoque_atual = F('estoque_atual') + qtd_final
-                    
+
                     custo_atual_db = float(produto.preco_custo or 0.0)
                     venda_antigo = float(produto.preco_venda or 0.0)
-                    
+
                     if custo_unitario_nfe > 0:
                         if custo_unitario_nfe > custo_atual_db:
                             margem_fixa = float(produto.margem_lucro or 0.0)
                             novo_preco_venda = custo_unitario_nfe + (custo_unitario_nfe * (margem_fixa / 100.0))
-                            
+
                             if novo_preco_venda != venda_antigo:
                                 AlertaPreco.objects.create(
                                     produto=produto,
@@ -218,22 +228,52 @@ def efetivar_lote_nfe(itens, operador):
 
                             produto.preco_venda = novo_preco_venda
                             produto.preco_custo = custo_unitario_nfe
-                            produto.aviso_estoque = "" 
-                        
+                            produto.aviso_estoque = ""
+
                         elif custo_unitario_nfe < custo_atual_db:
                             produto.aviso_estoque = f"BAIXA_CUSTO|{custo_atual_db:.2f}|{custo_unitario_nfe:.2f}"
-                    
-                    cod_forn_nfe = item.get('codigo_fornecedor', '') 
+
+                    cod_forn_nfe = item.get('codigo_fornecedor', '')
                     if cod_forn_nfe and produto.cod_forn != cod_forn_nfe:
                         produto.cod_forn = cod_forn_nfe
-                        
+
                     ncm_nfe = item.get('ncm', '')
                     if ncm_nfe and ncm_nfe != 'N/A':
                         produto.ncm = ncm_nfe
-                        
+
+                    # 1. Sincroniza Unidade de Medida com o XML e garante registro blindado em Auxiliares
+                    unidade_nfe = (item.get('unidade') or '').strip().upper()
+                    if unidade_nfe:
+                        UnidadeMedida.objects.get_or_create(
+                            nome=unidade_nfe,
+                            defaults={'criada_por_xml': True}
+                        )
+                        produto.unidade = unidade_nfe
+                        produto.unidade_tributavel = unidade_nfe
+
+                    # 2. Substitui código de barras gerado pelo código oficial do XML e registra auditoria
+                    cod_barras_nfe = (item.get('cod_barras') or '').strip()
+                    if (
+                        produto.codigo_barras_gerado
+                        and cod_barras_nfe
+                        and cod_barras_nfe.upper() != 'SEM GTIN'
+                        and produto.cod_barras != cod_barras_nfe
+                    ):
+                        codigo_antigo = produto.cod_barras or '---'
+                        produto.cod_barras = cod_barras_nfe
+                        produto.codigo_barras_gerado = False
+
+                        HistoricoCodigoBarras.objects.create(
+                            produto=produto,
+                            codigo_antigo=codigo_antigo,
+                            codigo_novo=cod_barras_nfe,
+                            numero_nfe=numero_nfe,
+                            usuario=operador
+                        )
+
                     produto.save()
                     produtos_atualizados += 1
-                    
+
                     AuditoriaEstoque.objects.create(
                         produto=produto,
                         usuario=operador,
@@ -243,18 +283,15 @@ def efetivar_lote_nfe(itens, operador):
                         saldo_novo=estoque_anterior + qtd_final,
                         motivo='NFe de Entrada'
                     )
-                    
-    return produtos_atualizados
 
+    return produtos_atualizados
 
 
 def estornar_lote_nfe(itens, operador):
     """ Serviço para reverter estoques inseridos e auditar o estorno """
-    from inventario.models import Produtos, AuditoriaEstoque
-    
-    if not itens: 
+    if not itens:
         raise ValueError('Nenhum produto foi enviado para o estorno.')
-    
+
     produtos_estornados = 0
     with transaction.atomic():
         for item in itens:
@@ -267,11 +304,11 @@ def estornar_lote_nfe(itens, operador):
                     estoque_anterior = float(produto.estoque_atual)
                     estoque_real = estoque_anterior - qtd_final
                     estoque_novo = 0 if estoque_real < 0 else estoque_real
-                    
+
                     produto.estoque_atual = estoque_novo
                     produto.save(update_fields=['estoque_atual'])
                     produtos_estornados += 1
-                    
+
                     AuditoriaEstoque.objects.create(
                         produto=produto,
                         usuario=operador,
@@ -281,7 +318,5 @@ def estornar_lote_nfe(itens, operador):
                         saldo_novo=estoque_novo,
                         motivo='Cancelamento NFe Autorizado'
                     )
-                    
+
     return produtos_estornados
-
-

@@ -6,7 +6,7 @@
     
     <div class="d-flex justify-content-between align-items-center mb-4 p-3 bg-white shadow-sm rounded border-start border-4 border-success w-100">
         <h4 class="mb-0 fw-bold" style="color: var(--azul-escuro);">
-            <i class="bi bi-box-seam me-2 text-success"></i> Parâmetros de Estoque
+            <i class="bi bi-box-seam me-2 text-success"></i> Parâmetros de Estoque e Módulos
         </h4>
         <div>
             <a href="{% url 'tela_configuracoes_sistema' %}" class="btn btn-outline-secondary fw-bold shadow-sm">
@@ -35,11 +35,23 @@
                 <label class="form-label fw-bold text-secondary">Dias de Cobertura (Segurança) do Estoque</label>
                 <p class="small text-muted mb-3">Define o fôlego que o sistema deve garantir ao calcular a sugestão de reposição de mercadorias.</p>
                 
-                <div class="input-group input-group-lg shadow-sm" style="max-width: 300px;">
+                <div class="input-group input-group-lg shadow-sm mb-4" style="max-width: 300px;">
                     <span class="input-group-text bg-white text-primary"><i class="bi bi-calendar3"></i></span>
                     <input type="number" name="dias_seguranca" class="form-control fw-bold text-center" 
                            value="{{ config.dias_seguranca_estoque }}" min="1" max="365">
                     <span class="input-group-text bg-white fw-bold">Dias</span>
+                </div>
+
+                <hr class="text-muted my-4">
+
+                <div class="form-check form-switch">
+                    <input class="form-check-input fs-4 shadow-sm" type="checkbox" role="switch" id="switchTintometrico" name="modulo_tintometrico_ativo" {% if config.modulo_tintometrico_ativo %}checked{% endif %}>
+                    <label class="form-check-label ms-2 fw-bold text-dark mt-1" for="switchTintometrico">
+                        <i class="bi bi-droplet-half text-danger"></i> Ativar Módulo Tintométrico (Máquina de Tintas)
+                    </label>
+                    <small class="d-block text-muted ms-2 mt-1">
+                        Quando desativado, oculta os botões e vínculos de fórmulas tintométricas no PDV, Pedidos e Cadastro de Produtos.
+                    </small>
                 </div>
             </div>
             <div class="card-footer bg-light text-end p-3">

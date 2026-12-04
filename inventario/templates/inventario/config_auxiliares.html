@@ -78,10 +78,19 @@
                     <ul class="list-group list-group-flush">
                         {% for u in unidades %}
                         <li class="list-group-item list-group-item-aux d-flex justify-content-between align-items-center">
-                            <span class="fw-bold text-uppercase" style="color: #444;">{{ u.id }} - {{ u.nome }}</span>
                             <div>
-                                <button class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="window.abrirModalAuxiliar('un', 'Editar Unidade', '{{ u.id }}', '{{ u.nome }}')"><i class="bi bi-pencil"></i></button>
-                                <button class="btn btn-sm btn-outline-danger py-0 px-2 ms-1" onclick="window.excluirAuxiliar('un', '{{ u.id }}', '{{ u.nome }}')"><i class="bi bi-trash"></i></button>
+                                <span class="fw-bold text-uppercase" style="color: #444;">{{ u.id }} - {{ u.nome }}</span>
+                                {% if u.criada_por_xml %}
+                                    <span class="badge bg-info text-dark ms-1" style="font-size: 0.68rem;" title="Cadastrada automaticamente via XML Fiscal"><i class="bi bi-file-earmark-code"></i> XML</span>
+                                {% endif %}
+                            </div>
+                            <div>
+                                {% if u.criada_por_xml %}
+                                    <button class="btn btn-sm btn-outline-secondary py-0 px-2" disabled title="Unidade criada via XML não pode ser editada ou excluída"><i class="bi bi-lock-fill"></i></button>
+                                {% else %}
+                                    <button class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="window.abrirModalAuxiliar('un', 'Editar Unidade', '{{ u.id }}', '{{ u.nome }}')"><i class="bi bi-pencil"></i></button>
+                                    <button class="btn btn-sm btn-outline-danger py-0 px-2 ms-1" onclick="window.excluirAuxiliar('un', '{{ u.id }}', '{{ u.nome }}')"><i class="bi bi-trash"></i></button>
+                                {% endif %}
                             </div>
                         </li>
                         {% endfor %}

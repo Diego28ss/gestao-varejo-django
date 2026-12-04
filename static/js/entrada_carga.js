@@ -564,7 +564,6 @@ function buscarProdutoJB(textoDigitado = "") {
                 html = '<div class="text-center p-3 text-danger fw-bold">Nenhum produto encontrado.</div>';
             } else {
                 data.produtos.forEach(p => {
-                    // 🚀 FASE 23: Armazena o estoque do produto buscado no cache
                     cacheEstoqueProdutos[p.cod_interno] = { estoque_atual: p.estoque_atual, nome: p.nome };
 
                     let nomeSeguro = p.nome.replace(/'/g, "\\'").replace(/"/g, "&quot;");
@@ -666,7 +665,6 @@ function trocarCfopLote() {
 function prosseguirParaAutorizacao() {
     let produtosNegativados = [];
 
-    // Vasculha todos os itens sendo liberados
     let linhas = document.querySelectorAll('#tbody-produtos tr');
     linhas.forEach(linha => {
         let btnLiberar = linha.querySelector('[id^="btn-liberar-"]');
@@ -678,7 +676,6 @@ function prosseguirParaAutorizacao() {
 
         if (inputCodInterno && isLiberado) {
             let codInterno = inputCodInterno.value.trim();
-            // Verifica no cache se o produto vinculado tem estoque negativo
             if (cacheEstoqueProdutos[codInterno] && cacheEstoqueProdutos[codInterno].estoque_atual < 0) {
                 produtosNegativados.push(cacheEstoqueProdutos[codInterno].nome);
             }
@@ -687,14 +684,12 @@ function prosseguirParaAutorizacao() {
 
     if (modalConfirmacaoAcao) modalConfirmacaoAcao.hide();
 
-    // Se houver algum produto com problema, bloqueia a operação
     if (produtosNegativados.length > 0) {
         let nomesProblema = produtosNegativados.join(', ');
         window.mostrarAviso(`OPERAÇÃO BLOQUEADA: Os produtos (${nomesProblema}) estão com ESTOQUE NEGATIVO no sistema! Vá em Estoque -> Acerto de Estoque, regularize a situação zerando o saldo, e depois retorne para dar entrada na Nota Fiscal.`, "erro");
         return;
     }
 
-    // Se estiver tudo ok, prossegue para pedir a senha do gerente
     abrirModalAutorizacao('efetivar');
 }
 
@@ -756,6 +751,7 @@ function finalizarEntradaStock() {
                     codigo_interno: codInterno,
                     codigo_fornecedor: prodXML ? prodXML.codigo_fornecedor : "",
                     cod_barras: prodXML ? prodXML.cod_barras : "",
+                    unidade: prodXML ? prodXML.unidade : "",
                     ncm: prodXML ? prodXML.ncm : "",
                     cest: prodXML ? prodXML.cest : "",
                     qtd_final: qtdFinal,
@@ -795,6 +791,7 @@ function confirmarEnvioBackend(loginGerente, senhaGerente) {
         headers: { 'Content-Type': 'application/json', 'X-CSRFToken': window.CSRF_TOKEN },
         body: JSON.stringify({
             itens: itensParaSalvarTemporario,
+            numero_nfe: notaAtual ? notaAtual.numero : '',
             gerente_login: loginGerente,
             gerente_senha: senhaGerente
         })
@@ -1048,7 +1045,6 @@ async function atualizarBannerEstoqueNegativo() {
     const listaUl = document.getElementById('lista-produtos-negativos-nfe');
     if (!banner || !listaUl || !notaAtual) return;
 
-    // Coleta todos os códigos internos vinculados na nota para buscar o saldo atualizado no banco
     let codigosVinculados = [];
     notaAtual.produtos.forEach(p => {
         if (p.jb_cod_interno && p.jb_cod_interno.trim() !== "") {
@@ -1071,7 +1067,6 @@ async function atualizarBannerEstoqueNegativo() {
                 Object.keys(data.estoques).forEach(cod => {
                     cacheEstoqueProdutos[cod] = data.estoques[cod];
                 });
-                // Atualiza também o objeto da nota no localStorage para não guardar saldo velho
                 notaAtual.produtos.forEach(p => {
                     if (p.jb_cod_interno && data.estoques[p.jb_cod_interno]) {
                         p.jb_estoque_atual = data.estoques[p.jb_cod_interno].estoque_atual;
@@ -1104,12 +1099,9 @@ async function atualizarBannerEstoqueNegativo() {
     }
 }
 
-// Revalida automaticamente o estoque assim que você voltar da aba de Acerto Rápido
 window.addEventListener('focus', function () {
     const telaDetalhes = document.getElementById('tela-detalhes-nota');
     if (telaDetalhes && telaDetalhes.style.display !== 'none' && notaAtual) {
         atualizarBannerEstoqueNegativo();
     }
 });
-
-

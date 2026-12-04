@@ -3,7 +3,7 @@
 <html lang="pt-br">
 <head>
     <meta charset="UTF-8">
-    <title>Recibo A4 {{ loja.razao_social|default:"JB Tintas" }} #{{ venda.id }}</title>
+    <title>Recibo A4 {{ loja.razao_social|default:"TecVarejo" }} #{{ venda.id }}</title>
     <style>
         @page { size: A4; margin: 20mm; }
         body { font-family: Arial, sans-serif; color: #333; margin: 0; padding: 0; }
@@ -30,19 +30,16 @@
 
     <div class="no-print" style="text-align: center; margin-bottom: 20px; padding: 15px; background: #e9ecef; border-radius: 5px;">
         <button onclick="window.print()" style="padding: 10px 20px; background: #0d6efd; color: white; border: none; font-weight: bold; cursor: pointer; font-size: 16px;">🖨️ Confirmar Salvamento em PDF</button>
-        <button onclick="window.location.href='/cupom/{{ venda.id }}/'" style="padding: 10px 20px; background: #6c757d; color: white; border: none; cursor: pointer; margin-left: 10px; font-size: 16px;">⬅️ Voltar para a Bobina</button>
+        <button onclick="window.location.href='/venda/cupom/{{ venda.id }}/'" style="padding: 10px 20px; background: #6c757d; color: white; border: none; cursor: pointer; margin-left: 10px; font-size: 16px;">⬅️ Voltar para a Bobina</button>
     </div>
 
     <div class="header">
-        <h1>{{ loja.razao_social|default:"JB TINTAS" }}</h1>
-        <p><strong>A SUA CASA DAS TINTAS</strong></p>
-        <p>CNPJ: {{ loja.cnpj|default:"36.848.840.0001/56" }}</p>
+        <h1>{{ loja.razao_social|default:"TECVAREJO" }}</h1>
+        {% if loja.cnpj %}<p>CNPJ: {{ loja.cnpj }}</p>{% endif %}
         {% if loja.endereco %}
-        <p>{{ loja.endereco|linebreaksbr }}</p>
-        {% else %}
-        <p>RUA CAICARA DO RIO DO VENTO, 617 - PARQUE CISPER - 03817-000 - SÃO PAULO SP</p>
+            <p>{{ loja.endereco }}{% if loja.numero %}, {{ loja.numero }}{% endif %}{% if loja.bairro %} - {{ loja.bairro }}{% endif %}{% if loja.cidade %} - {{ loja.cidade }}/{{ loja.estado }}{% endif %}</p>
         {% endif %}
-        <p>TEL: {{ loja.telefone|default:"(11) 2096-9993" }}</p>
+        {% if loja.telefone %}<p>TEL: {{ loja.telefone }}</p>{% endif %}
     </div>
 
     <div class="info-section">
@@ -52,7 +49,6 @@
             <p><strong>Vendedor:</strong> {% if venda.vendedor %}{{ venda.vendedor }}{% else %}SISTEMA{% endif %}</p>
         </div>
         <div class="info-box">
-            <!-- 🚀 CORREÇÃO DO NOME DO CLIENTE -->
             <p><strong>Cliente:</strong> {% if venda.cliente_link %}{{ venda.cliente_link.nome }}{% elif venda.cliente and venda.cliente != 'None' and venda.cliente != '' %}{{ venda.cliente }}{% else %}CONSUMIDOR FINAL{% endif %}</p>
             <p><strong>Documento Não Fiscal - Conferência</strong></p>
         </div>
@@ -68,7 +64,6 @@
             </tr>
         </thead>
         <tbody>
-            <!-- Itens injetados via JS -->
         </tbody>
     </table>
 
@@ -85,7 +80,6 @@
         <p>VOLTE SEMPRE!</p>
     </div>
 
-    <!-- 🚀 CÁLCULO MATEMÁTICO REAL INLINE -->
     <script>
         document.addEventListener("DOMContentLoaded", function() {
             let itens = JSON.parse(`{{ venda.cupom_texto|default:"[]"|escapejs }}`);

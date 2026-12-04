@@ -37,9 +37,15 @@
                         {% include 'inventario/partials/busca.html' %}
                     </div>
                     
+                    {% if status_modulo_tintometrico == 'ATIVO' %}
                     <button type="button" class="btn text-white fw-bold shadow-sm px-4" style="background-color: #FF7043; white-space: nowrap; height: 48px;" onclick="abrirModalMenuTintometrico()">
                         <i class="bi bi-droplet-half"></i> Tintométrico
                     </button>
+                    {% elif status_modulo_tintometrico == 'TRAVADO' %}
+                    <button type="button" class="btn btn-secondary fw-bold shadow-sm px-4" style="white-space: nowrap; height: 48px;" onclick="abrirModalModuloTravado('Módulo Tintométrico')">
+                        <i class="bi bi-lock-fill text-warning"></i> Tintométrico
+                    </button>
+                    {% endif %}
                     
                     <button type="button" class="btn text-white fw-bold shadow-sm px-4" style="background-color: var(--azul-confianca); white-space: nowrap; height: 48px;" onclick="abrirModalPedidosPDV()">
                         <i class="bi bi-cloud-arrow-down-fill"></i> Pedidos
@@ -69,13 +75,12 @@
                     <label class="form-label small fw-bold text-secondary mb-0">👷 Indicante</label>
                     <select id="selectIndicante" class="form-select border-secondary shadow-sm">
                         <option value="">-- NENHUM --</option>
-                        {% for pintor in pintores %}
-                        <option value="{{ pintor.id }}">{{ pintor.nome }}</option>
+                        {% for ind in indicantes|default:pintores %}
+                        <option value="{{ ind.id }}">{{ ind.nome }}</option>
                         {% endfor %}
                     </select>
                 </div>
                 <div class="col-6">
-                    <!-- 🚀 VENDEDOR TRAVADO NO OPERADOR ATUAL -->
                     <label class="form-label small fw-bold text-secondary mb-0">💼 Vendedor</label>
                     <select id="selectVendedor" class="form-select border-secondary shadow-sm">
                         {% for v in vendedores %}
@@ -176,7 +181,7 @@
             </div>
             <button class="btn btn-sm w-100 fw-bold text-white shadow-sm mb-3" style="background-color: #d32f2f;" onclick="limparCarrinho()">CANCELAR COMPRA</button>
 
-            <!-- 🚀 BOTÕES DE CAIXA (SANGRIA E FECHAMENTO) -->
+            <!-- BOTÕES DE CAIXA (SANGRIA E FECHAMENTO) -->
             <hr class="my-2 text-muted">
             <div class="row g-2">
                 <div class="col-6">
@@ -288,7 +293,6 @@
                     </div>
                 </div>
                 
-                <!-- 🚀 NOVA DUPLA AUTENTICAÇÃO CENTRALIZADA -->
                 <div class="card border-0 shadow-sm p-3 bg-white">
                     <h6 class="fw-bold mb-3 text-danger text-center"><i class="bi bi-shield-lock me-2"></i>Dupla Autorização</h6>
                     <p class="small text-muted text-center mb-3">O sistema calculará automaticamente o montante em dinheiro e cartões e imprimirá o relatório para conferência.</p>
@@ -314,7 +318,9 @@
 {% include 'inventario/partials/alerta_pdv.html' %}
 {% include 'inventario/partials/editar_nome_produto.html' %}
 {% include 'inventario/partials/situacao_estoque.html' %}
+{% if status_modulo_tintometrico == 'ATIVO' %}
 {% include 'inventario/partials/tintometrico.html' %}
+{% endif %}
 {% include 'inventario/partials/importar_pedido.html' %}
 {% include 'inventario/partials/opcoes_impressao.html' %}
 

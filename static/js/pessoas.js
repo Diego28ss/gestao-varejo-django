@@ -33,7 +33,7 @@ document.addEventListener("DOMContentLoaded", function () {
             if (window.DOCS_CADASTRADOS && docDigitado && window.DOCS_CADASTRADOS[docDigitado]) {
                 if (window.DOCS_CADASTRADOS[docDigitado] !== currentId) {
                     e.preventDefault();
-                    window.mostrarAviso(`O ${tipo === 'PF' ? 'CPF' : 'CNPJ'} ${docDigitado} já está registrado no sistema para outro cliente!`, 'erro');
+                    window.mostrarAviso(`O ${tipo === 'PF' ? 'CPF' : 'CNPJ'} ${docDigitado} já está registrado no sistema para outro cadastro!`, 'erro');
                 }
             }
         });
@@ -186,9 +186,9 @@ window.abrirModalEdicaoSegura = function (btn) {
     let statusIbge = document.getElementById('ibge_status');
     if (statusIbge) { statusIbge.style.display = btn.dataset.ibge ? 'block' : 'none'; }
 
-    let tipoStr = btn.dataset.tipo || '';
+    let tipoStr = (btn.dataset.tipo || '').toUpperCase();
     document.getElementById('edit_c').checked = tipoStr.includes('CLIENTE');
-    document.getElementById('edit_p').checked = tipoStr.includes('PINTOR');
+    document.getElementById('edit_p').checked = tipoStr.includes('INDICANTE') || tipoStr.includes('PINTOR');
 
     if (btn.dataset.tipo_pessoa === 'PJ') {
         document.getElementById('radio_pj').checked = true;

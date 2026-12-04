@@ -6,21 +6,23 @@ from django.views.decorators.clickjacking import xframe_options_exempt
 from django.views.decorators.csrf import csrf_exempt
 
 from inventario.models import RelacaoEmbalagensTintometrico, Produtos
+from inventario.models.configuracoes import ConfiguracaoSistema
 from inventario.services.tintometrico import tintometrico_service
-from inventario.forms.tintometrico_forms import TintometricoForm
 
-# ==========================================
-# 🎨 VIEWS DO TINTOMÉTRICO (THIN VIEWS)
-# ==========================================
+
+def _tintometrico_habilitado():
+    config = ConfiguracaoSistema.objects.first()
+    return bool(config.modulo_tintometrico_ativo) if config else False
+
 
 def api_buscar_detalhes_base(request):
     if request.method != "GET":
         return JsonResponse({'status': 'erro', 'mensagem': 'Método inválido. Use GET.'})
-        
+
     cod_interno = request.GET.get('cod_interno', '').strip()
     base = request.GET.get('base', '').strip()
     tamanho = request.GET.get('tamanho', '').strip()
-    
+
     resultado = tintometrico_service.buscar_detalhes_base(cod_interno, base, tamanho)
     return JsonResponse(resultado)
 
@@ -32,11 +34,15 @@ def api_pesquisar_base_alternativa(request):
 
 
 def cadastrar_tintometrico(request):
+    if not _tintometrico_habilitado():
+        messages.warning(request, "O Módulo Tintométrico está desativado nas configurações da loja.")
+        return redirect('painel_principal')
+
     if request.method == 'POST':
         bases = request.POST.getlist('base[]')
         tamanhos = request.POST.getlist('tamanho[]')
         produtos_cods = request.POST.getlist('produto[]')
-        
+
         try:
             salvos, falhas = tintometrico_service.processar_salvamento_lote(bases, tamanhos, produtos_cods)
             for falha in falhas:
@@ -49,12 +55,12 @@ def cadastrar_tintometrico(request):
     todas_combinacoes = tintometrico_service.obter_todas_bases_tamanhos()
     vinculos = RelacaoEmbalagensTintometrico.objects.using('tintometrico_db').all()
     mapa_vinculos = {f"{v.codigo_base_tintometrico}_{v.tamanho_codigo}": v.produto_cod_interno_id for v in vinculos}
-    
+
     grade = [{
-        'base': c['base'], 'tamanho': c['tamanho'], 
+        'base': c['base'], 'tamanho': c['tamanho'],
         'produto_vinculado': mapa_vinculos.get(f"{c['base']}_{c['tamanho']}", '')
     } for c in todas_combinacoes]
-    
+
     return render(request, 'inventario/cadastro_tintometrico.html', {
         'grade': grade, 'produtos_estoque': Produtos.objects.all()
     })
@@ -88,58 +94,61 @@ def api_buscar_cores(request):
 
 @xframe_options_exempt
 def tela_painel_tintometrico(request):
-    if 'usuario_logado' not in request.session: return redirect('login')
+    if 'usuario_logado' not in request.session:
+        return redirect('login')
+    if not _tintometrico_habilitado():
+        messages.warning(request, "O Módulo Tintométrico está desativado nas configurações da loja.")
+        return redirect('painel_principal')
     return render(request, 'inventario/tintometrico_painel.html')
 
 
 @xframe_options_exempt
 def tela_tintometrico(request, marca=None):
-    if 'usuario_logado' not in request.session: return redirect('login')
-        
+    if 'usuario_logado' not in request.session:
+        return redirect('login')
+    if not _tintometrico_habilitado():
+        messages.warning(request, "O Módulo Tintométrico está desativado nas configurações da loja.")
+        return redirect('painel_principal')
+
     context = {'marca_selecionada': marca.upper() if marca else 'CORAL'}
     linhas, embalagens = tintometrico_service.obter_linhas_e_embalagens()
     context['linhas'] = linhas
     context['embalagens'] = embalagens
-    
+
     cor_busca = request.GET.get('cor', '')
     linha = request.GET.get('linha', '')
     embalagem_id = request.GET.get('embalagem', '')
-    
-    # 🚀 Recupera o nome exato da embalagem (ex: "3,2L") para injetar no HTML
+
     tamanho_texto = ""
     if embalagem_id:
         for emb in embalagens:
             if str(emb.get('id', '')) == str(embalagem_id):
                 tamanho_texto = emb.get('tamanho', '')
                 break
-                
+
     context['filtros'] = {
         'cor': cor_busca,
         'linha': linha,
         'embalagem': embalagem_id,
         'tamanho': tamanho_texto
     }
-    
+
     if cor_busca and linha and embalagem_id:
         try:
             context['resultado'] = tintometrico_service.calcular_formula(cor_busca, linha, embalagem_id)
         except Exception as e:
             context['resultado'] = {'sucesso': False, 'erro': str(e)}
-            
+
     return render(request, 'inventario/tintometrico.html', context)
 
 
-# ==========================================
-# 🚀 APIS DE VINCULAÇÃO RÁPIDA (Fase 10)
-# ==========================================
 @csrf_exempt
 def api_vincular_base(request):
     if request.method == 'POST':
         try:
             dados = json.loads(request.body)
             nome_base = dados.get('nome_base', '').strip()
-            # 🚀 CORREÇÃO: Agora recebe o nome em texto (ex: "3.60 L") e não o ID
-            tamanho = dados.get('tamanho', '').strip() 
+            tamanho = dados.get('tamanho', '').strip()
             cod_interno = dados.get('cod_interno', '').strip()
 
             if not nome_base or not tamanho or not cod_interno:
@@ -149,7 +158,6 @@ def api_vincular_base(request):
             if not produto:
                 return JsonResponse({'status': 'erro', 'mensagem': f'Produto de código "{cod_interno}" não encontrado no estoque.'})
 
-            # Atualiza ou cria o vínculo oficial no banco tintométrico usando a string
             RelacaoEmbalagensTintometrico.objects.using('tintometrico_db').update_or_create(
                 codigo_base_tintometrico=nome_base,
                 tamanho_codigo=tamanho,
@@ -157,7 +165,7 @@ def api_vincular_base(request):
             )
 
             return JsonResponse({
-                'status': 'sucesso', 
+                'status': 'sucesso',
                 'cod_interno': produto.cod_interno,
                 'cod_barras': getattr(produto, 'cod_barras', 'SEM GTIN') or 'SEM GTIN',
                 'estoque': float(produto.estoque_atual) if produto.estoque_atual else 0.0
@@ -166,13 +174,13 @@ def api_vincular_base(request):
             return JsonResponse({'status': 'erro', 'mensagem': str(e)})
     return JsonResponse({'status': 'erro', 'mensagem': 'Método inválido.'})
 
+
 @csrf_exempt
 def api_desvincular_base(request):
     if request.method == 'POST':
         try:
             dados = json.loads(request.body)
             nome_base = dados.get('nome_base', '').strip()
-            # 🚀 CORREÇÃO: Recebe o nome em texto
             tamanho = dados.get('tamanho', '').strip()
 
             RelacaoEmbalagensTintometrico.objects.using('tintometrico_db').filter(
@@ -184,5 +192,3 @@ def api_desvincular_base(request):
         except Exception as e:
             return JsonResponse({'status': 'erro', 'mensagem': str(e)})
     return JsonResponse({'status': 'erro', 'mensagem': 'Método inválido.'})
-
-    

@@ -91,6 +91,28 @@
         </div>
     </div>
 
+    <!-- MODAL MÓDULO TRAVADO (COMERCIAL) -->
+    <div class="modal fade" id="modalModuloTravado" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg">
+                <div class="modal-header text-dark" style="background-color: #FFC107;">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-lock-fill me-2"></i>Módulo Não Habilitado</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4 text-center">
+                    <i class="bi bi-shield-lock text-warning" style="font-size: 3.5rem;"></i>
+                    <h5 class="mt-3 fw-bold" id="tituloModuloTravado" style="color: var(--azul-escuro);">Recurso Adicional</h5>
+                    <p class="text-secondary mt-2 mb-0" id="textoModuloTravado">
+                        Este módulo está bloqueado no plano atual da sua loja. Entre em contato com o suporte ou desenvolvedor TecVarejo para solicitar a liberação.
+                    </p>
+                </div>
+                <div class="modal-footer bg-light justify-content-center">
+                    <button type="button" class="btn btn-dark fw-bold px-4" data-bs-dismiss="modal">Entendido</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     {% if request.session.usuario_logado %}
     <!-- 🎧 WIDGET FLUTUANTE DE SUPORTE 24H (TECVAREJO IA) -->
     <div id="widgetSuporteContainer" style="position: fixed; bottom: 22px; right: 22px; z-index: 1080;">
@@ -148,6 +170,13 @@
         // Variáveis de Sessão e Segurança
         window.PERFIL_USUARIO = "{{ request.session.perfil_usuario|default:'' }}";
         window.CSRF_TOKEN_GLOBAL = "{{ csrf_token }}";
+
+        window.abrirModalModuloTravado = function(nomeModulo) {
+            document.getElementById('tituloModuloTravado').innerText = nomeModulo + ' 🔒';
+            document.getElementById('textoModuloTravado').innerText =
+                'O ' + nomeModulo + ' não está liberado no plano atual da sua loja. Entre em contato com o suporte ou desenvolvedor TecVarejo para solicitar a liberação.';
+            new bootstrap.Modal(document.getElementById('modalModuloTravado')).show();
+        };
     </script>
     <script src="{% static 'js/core.js' %}"></script>
     <script src="{% static 'js/suporte.js' %}?v=2"></script>

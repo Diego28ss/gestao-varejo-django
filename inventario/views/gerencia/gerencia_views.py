@@ -8,12 +8,10 @@ from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from rest_framework import status
 
-from inventario.models import Vendas
+from inventario.models import Vendas, Usuarios, HistoricoCodigoBarras
 from inventario.services.fiscal_service import FiscalService
 from inventario.services.gerencia import gerencia_service
 
-from inventario.models import Vendas, Usuarios
-# 🔥 IMPORTAÇÃO ATUALIZADA (Apontando para a nova pasta)
 from inventario.serializers.fiscal_serializers import (
     CancelamentoSerializer, EmailSerializer, 
     DevolucaoSerializer, InutilizacaoSerializer, CorrecaoSerializer
@@ -33,7 +31,22 @@ def tela_centro_fiscal(request):
 
 def tela_relatorios_painel(request):
     if 'usuario_logado' not in request.session: return redirect('login')
-    return render(request, 'inventario/relatorios_painel.html')
+    pendentes_cod_barras = HistoricoCodigoBarras.objects.filter(visto=False).count()
+    return render(request, 'inventario/relatorios_painel.html', {
+        'pendentes_cod_barras': pendentes_cod_barras
+    })
+
+def tela_relatorio_codigos_barras_xml(request):
+    if 'usuario_logado' not in request.session: return redirect('login')
+
+    if request.method == 'POST' and request.POST.get('acao') == 'marcar_vistos':
+        HistoricoCodigoBarras.objects.filter(visto=False).update(visto=True)
+        return redirect('tela_relatorio_codigos_barras_xml')
+
+    historico = HistoricoCodigoBarras.objects.select_related('produto', 'usuario').all()
+    return render(request, 'inventario/relatorio_codigos_barras_xml.html', {
+        'historico': historico
+    })
 
 def emitir_notas(request):
     if 'usuario_logado' not in request.session: return redirect('login')
@@ -108,7 +121,6 @@ def relatorio_comissao(request):
         v_bruto = float(v.valor_total) or 0.00
         total_geral_vendas_bruto += v_bruto
         
-        # 🚀 CORREÇÃO DA VENDA 112: Se desconto_comum for zero, busca no valor_desconto (legado)
         desc_comum = float(getattr(v, 'desconto_comum', 0) or 0)
         if desc_comum == 0 and getattr(v, 'valor_desconto', 0):
             desc_comum = float(v.valor_desconto)

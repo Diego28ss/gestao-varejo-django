@@ -6,12 +6,12 @@ let meuModalProduto;
 let itensEntrada = [];
 
 // Lê da memória as tags dinâmicas
-let tagsFiltroAtivas = JSON.parse(sessionStorage.getItem('tagsFiltroEstoqueJB')) || []; 
-let linhasMemoria = []; 
+let tagsFiltroAtivas = JSON.parse(sessionStorage.getItem('tagsFiltroEstoqueJB')) || [];
+let linhasMemoria = [];
 
-document.addEventListener("DOMContentLoaded", function() {
+document.addEventListener("DOMContentLoaded", function () {
     let elProduto = document.getElementById('modalProduto');
-    if(elProduto) meuModalProduto = new bootstrap.Modal(elProduto);
+    if (elProduto) meuModalProduto = new bootstrap.Modal(elProduto);
 
     // Limpa a memória se o usuário clicar no botão "Limpar Filtros"
     if (window.location.search.includes('limpar=true')) {
@@ -39,10 +39,8 @@ document.addEventListener("DOMContentLoaded", function() {
         }
     });
 
-    // 🚀 O SEGREDO DO "NÃO PISCAR": 
-    // Renderiza as tags e corta a tabela IMEDIATAMENTE (passando true) sem usar setTimeout
     if (typeof tagsFiltroAtivas !== 'undefined' && tagsFiltroAtivas.length > 0) {
-        if(typeof renderizarTagsNaTela === 'function') renderizarTagsNaTela(true);
+        if (typeof renderizarTagsNaTela === 'function') renderizarTagsNaTela(true);
     }
 
     // ========================================================
@@ -50,18 +48,18 @@ document.addEventListener("DOMContentLoaded", function() {
     // ========================================================
     let inputPesquisa = document.getElementById('pesquisaPdv');
     if (inputPesquisa) {
-        inputPesquisa.addEventListener('keyup', function(event) {
+        inputPesquisa.addEventListener('keyup', function (event) {
             if (event.key === 'Enter') {
-                event.preventDefault(); 
-                
+                event.preventDefault();
+
                 let valor = this.value.toUpperCase().trim();
-                
+
                 if (valor !== "") {
                     if (typeof tagsFiltroAtivas !== 'undefined' && !tagsFiltroAtivas.includes(valor)) {
-                        tagsFiltroAtivas.push(valor); 
-                        if(typeof renderizarTagsNaTela === 'function') renderizarTagsNaTela(false); 
+                        tagsFiltroAtivas.push(valor);
+                        if (typeof renderizarTagsNaTela === 'function') renderizarTagsNaTela(false);
                     }
-                    this.value = ""; 
+                    this.value = "";
                 }
             }
         });
@@ -76,11 +74,11 @@ document.addEventListener("DOMContentLoaded", function() {
         sessionStorage.removeItem('nfe_novo_produto');
 
         setTimeout(() => {
-            if(typeof abrirModalNovo === 'function') abrirModalNovo(); 
+            if (typeof abrirModalNovo === 'function') abrirModalNovo();
             setTimeout(() => {
                 let formNome = document.getElementById('formNome');
                 if (formNome) formNome.value = dadosNfe.nome || '';
-                
+
                 let formCodBarras = document.getElementById('formCodBarras');
                 if (formCodBarras) {
                     if (dadosNfe.cod_barras && dadosNfe.cod_barras.toUpperCase() !== 'SEM GTIN') {
@@ -95,25 +93,30 @@ document.addEventListener("DOMContentLoaded", function() {
                         formCodBarras.classList.add('bg-light');
                     }
                 }
-                
+
                 let formCodFornVis = document.getElementById('formCodFornVisual');
                 let formCodFornHid = document.getElementById('formCodFornHidden');
                 if (formCodFornVis && formCodFornHid) {
                     formCodFornVis.value = dadosNfe.cod_forn || '---';
                     formCodFornHid.value = dadosNfe.cod_forn || '';
                 }
-                
+
                 let formPrecoCusto = document.getElementById('formPrecoCusto');
                 if (formPrecoCusto) formPrecoCusto.value = dadosNfe.custo || '';
-                
+
                 let formNcm = document.getElementById('formNcm');
                 if (formNcm && dadosNfe.ncm) formNcm.value = dadosNfe.ncm;
 
-                if (typeof window.mostrarAviso === "function") {
-                    window.mostrarAviso('Dados da NFe importados! Complete Unidade, CSOSN, Marca e Família para salvar.', 'sucesso');
+                let formUnidade = document.getElementById('formUnidade');
+                if (formUnidade && dadosNfe.unidade) {
+                    formUnidade.value = dadosNfe.unidade.toUpperCase();
                 }
-            }, 400); 
-        }, 500); 
+
+                if (typeof window.mostrarAviso === "function") {
+                    window.mostrarAviso('Dados da NFe importados! Complete CSOSN, Marca e Família para salvar.', 'sucesso');
+                }
+            }, 400);
+        }, 500);
     }
 
     // ========================================================
@@ -121,13 +124,13 @@ document.addEventListener("DOMContentLoaded", function() {
     // ========================================================
     const formProduto = document.getElementById('formSalvarProdutoAJAX');
     if (formProduto) {
-        formProduto.addEventListener('submit', function(e) {
-            e.preventDefault(); // Impede o recarregamento da página
+        formProduto.addEventListener('submit', function (e) {
+            e.preventDefault();
 
             let formData = new FormData(this);
             let btnSalvar = this.querySelector('button[type="submit"]');
             let txtOriginal = btnSalvar.innerHTML;
-            
+
             btnSalvar.innerHTML = "⏳ SALVANDO...";
             btnSalvar.disabled = true;
 
@@ -138,49 +141,56 @@ document.addEventListener("DOMContentLoaded", function() {
                     'X-Requested-With': 'XMLHttpRequest'
                 }
             })
-            .then(res => res.json())
-            .then(data => {
-                if (data.sucesso) {
-                    window.mostrarAviso(data.mensagem, "sucesso");
-                    
-                    let modalObj = bootstrap.Modal.getInstance(document.getElementById('modalProduto'));
-                    if(modalObj) modalObj.hide();
+                .then(res => res.json())
+                .then(data => {
+                    if (data.sucesso) {
+                        window.mostrarAviso(data.mensagem, "sucesso");
 
-                    if (data.is_novo) {
-                        setTimeout(() => {
-                            window.mostrarAviso("Novo produto cadastrado! Atualize a página para vê-lo na lista.", "sucesso");
-                        }, 2000);
-                    } else {
-                        // 🚀 ATUALIZA A LINHA NA TELA INSTANTANEAMENTE
-                        let p = data.produto;
-                        let nomeEl = document.getElementById('nome-prod-' + p.id);
-                        let custoEl = document.getElementById('td-custo-' + p.id);
-                        let vendaEl = document.getElementById('td-venda-' + p.id);
-                        let btnEditar = document.getElementById('btn-editar-' + p.id);
+                        let modalObj = bootstrap.Modal.getInstance(document.getElementById('modalProduto'));
+                        if (modalObj) modalObj.hide();
 
-                        if (nomeEl) nomeEl.innerText = p.nome;
-                        if (custoEl) custoEl.innerText = 'R$ ' + p.preco_custo;
-                        if (vendaEl) vendaEl.innerText = 'R$ ' + p.preco_venda;
+                        if (data.is_novo) {
+                            setTimeout(() => {
+                                window.mostrarAviso("Novo produto cadastrado! Atualize a página para vê-lo na lista.", "sucesso");
+                            }, 2000);
+                        } else {
+                            let p = data.produto;
+                            let nomeEl = document.getElementById('nome-prod-' + p.id);
+                            let subEl = document.getElementById('sub-prod-' + p.id);
+                            let custoEl = document.getElementById('td-custo-' + p.id);
+                            let vendaEl = document.getElementById('td-venda-' + p.id);
+                            let btnEditar = document.getElementById('btn-editar-' + p.id);
 
-                        // Atualiza as memórias do botão
-                        if (btnEditar) {
-                            btnEditar.setAttribute('data-nome', p.nome);
-                            btnEditar.setAttribute('data-custo', p.preco_custo);
-                            btnEditar.setAttribute('data-venda', p.preco_venda);
+                            if (nomeEl) nomeEl.innerText = p.nome;
+                            if (subEl) {
+                                let badgeGerado = p.codigo_barras_gerado
+                                    ? ' <span class="badge bg-info text-dark" style="font-size: 0.65rem;" title="Código interno gerado pelo sistema">Gerado</span>'
+                                    : '';
+                                subEl.innerHTML = `Barras: ${p.cod_barras}${badgeGerado} | Int: ${p.cod_interno}`;
+                            }
+                            if (custoEl) custoEl.innerText = 'R$ ' + p.preco_custo;
+                            if (vendaEl) vendaEl.innerText = 'R$ ' + p.preco_venda;
+
+                            if (btnEditar) {
+                                btnEditar.setAttribute('data-nome', p.nome);
+                                btnEditar.setAttribute('data-cod', p.cod_barras === '---' ? '' : p.cod_barras);
+                                btnEditar.setAttribute('data-cod_gerado', p.codigo_barras_gerado ? 'true' : 'false');
+                                btnEditar.setAttribute('data-custo', p.preco_custo);
+                                btnEditar.setAttribute('data-venda', p.preco_venda);
+                            }
                         }
+                    } else {
+                        window.mostrarAviso("Erro: " + data.erro, "erro");
                     }
-                } else {
-                    window.mostrarAviso("Erro: " + data.erro, "erro");
-                }
-            })
-            .catch(err => {
-                console.error(err);
-                window.mostrarAviso("Falha de conexão com o servidor ao salvar o produto.", "erro");
-            })
-            .finally(() => {
-                btnSalvar.innerHTML = txtOriginal;
-                btnSalvar.disabled = false;
-            });
+                })
+                .catch(err => {
+                    console.error(err);
+                    window.mostrarAviso("Falha de conexão com o servidor ao salvar o produto.", "erro");
+                })
+                .finally(() => {
+                    btnSalvar.innerHTML = txtOriginal;
+                    btnSalvar.disabled = false;
+                });
         });
     }
 });
@@ -190,15 +200,14 @@ document.addEventListener("DOMContentLoaded", function() {
 // 🧠 FILTRO INTELIGENTE E SUPER RÁPIDO (COM MEMÓRIA)
 // ==========================================
 
-// O parâmetro isInitialLoad avisa se o carregamento é o primeiro da tela (sem piscar) ou humano
 function renderizarTagsNaTela(isInitialLoad = false) {
     let container = document.getElementById('containerTagsPdv');
     if (!container) return;
-    
+
     sessionStorage.setItem('tagsFiltroEstoqueJB', JSON.stringify(tagsFiltroAtivas));
 
     let html = "";
-    tagsFiltroAtivas.forEach(function(tag, index) {
+    tagsFiltroAtivas.forEach(function (tag, index) {
         html += `
             <span class="badge text-white px-3 py-2 shadow-sm d-flex align-items-center gap-2" 
                   style="background-color: #0D1B4C; font-size: 0.85rem; border-left: 4px solid #4CAF50;">
@@ -207,29 +216,28 @@ function renderizarTagsNaTela(isInitialLoad = false) {
             </span>
         `;
     });
-    
+
     let tagsAntigas = container.innerHTML.match(/<span class="badge bg-primary.*?<\/span>/g);
     container.innerHTML = (tagsAntigas ? tagsAntigas.join('') : '') + html;
-    
+
     executarFiltragemInteligente(isInitialLoad);
 }
 
 function removerTagFiltro(index) {
     tagsFiltroAtivas.splice(index, 1);
-    renderizarTagsNaTela(false); 
+    renderizarTagsNaTela(false);
     document.getElementById('pesquisaPdv').focus();
 }
 
 function executarFiltragemInteligente(isInitialLoad = false) {
     let inputBusca = document.getElementById('pesquisaPdv');
-    
-    // Só pisca a opacidade da barra se for o usuário digitando (não no F5 da página)
-    if (inputBusca && !isInitialLoad) inputBusca.style.opacity = '0.5'; 
+
+    if (inputBusca && !isInitialLoad) inputBusca.style.opacity = '0.5';
 
     const acaoFiltrar = () => {
         let visiveis = 0;
 
-        linhasMemoria.forEach(function(linhaObj) {
+        linhasMemoria.forEach(function (linhaObj) {
             let passaTags = true;
             if (tagsFiltroAtivas.length > 0) {
                 passaTags = tagsFiltroAtivas.every(tag => {
@@ -250,17 +258,16 @@ function executarFiltragemInteligente(isInitialLoad = false) {
 
         let linhaVazia = document.getElementById('linhaVazia');
         let linhaNenhum = document.getElementById('linhaNenhumResultado');
-        
+
         if (visiveis === 0) {
-            if(linhaNenhum) linhaNenhum.style.display = "";
-            if(linhaVazia) linhaVazia.style.display = "none";
+            if (linhaNenhum) linhaNenhum.style.display = "";
+            if (linhaVazia) linhaVazia.style.display = "none";
         } else {
-            if(linhaNenhum) linhaNenhum.style.display = "none";
-            if(linhaVazia) linhaVazia.style.display = "none";
+            if (linhaNenhum) linhaNenhum.style.display = "none";
+            if (linhaVazia) linhaVazia.style.display = "none";
         }
     };
 
-    // Se for o carregamento da página, executa síncrono para o usuário nem ver a tabela encolher
     if (isInitialLoad) {
         acaoFiltrar();
     } else {
@@ -270,21 +277,64 @@ function executarFiltragemInteligente(isInitialLoad = false) {
 
 
 // ==========================================
-// 🏭 CONTROLE DE PRODUTOS
+// 🏭 CONTROLE DE PRODUTOS E CÓDIGO DE BARRAS
 // ==========================================
+async function gerarCodigoBarrasSistema() {
+    const btn = document.getElementById('btnGerarCodBarras');
+    const inputBarras = document.getElementById('formCodBarras');
+    const chkSemGtin = document.getElementById('chkSemGtin');
+    const hiddenGerado = document.getElementById('formCodBarrasGeradoHidden');
+    const badgeGerado = document.getElementById('badgeCodGerado');
+
+    if (btn) btn.disabled = true;
+    try {
+        const res = await fetch('/api/gerar-codigo-barras/');
+        const data = await res.json();
+        if (data.sucesso && data.codigo) {
+            if (chkSemGtin) chkSemGtin.checked = false;
+            inputBarras.value = data.codigo;
+            inputBarras.readOnly = true;
+            inputBarras.classList.add('bg-light', 'fw-bold', 'text-primary');
+            if (hiddenGerado) hiddenGerado.value = 'true';
+            if (badgeGerado) badgeGerado.classList.remove('d-none');
+            if (typeof window.mostrarAviso === 'function') {
+                window.mostrarAviso(`Código de barras interno ${data.codigo} gerado e fixado!`, 'sucesso');
+            }
+        }
+    } catch (e) {
+        alert('Erro ao gerar código de barras.');
+    } finally {
+        if (btn) btn.disabled = false;
+    }
+}
+
+function aoDigitarCodBarras() {
+    const hiddenGerado = document.getElementById('formCodBarrasGeradoHidden');
+    const badgeGerado = document.getElementById('badgeCodGerado');
+    if (hiddenGerado) hiddenGerado.value = 'false';
+    if (badgeGerado) badgeGerado.classList.add('d-none');
+}
+
 function toggleSemGtin() {
     let chk = document.getElementById('chkSemGtin');
     let inputBarras = document.getElementById('formCodBarras');
+    let hiddenGerado = document.getElementById('formCodBarrasGeradoHidden');
+    let badgeGerado = document.getElementById('badgeCodGerado');
     if (!chk || !inputBarras) return;
 
     if (chk.checked) {
         inputBarras.value = 'SEM GTIN';
         inputBarras.readOnly = true;
         inputBarras.classList.add('bg-light');
+        inputBarras.classList.remove('fw-bold', 'text-primary');
+        if (hiddenGerado) hiddenGerado.value = 'false';
+        if (badgeGerado) badgeGerado.classList.add('d-none');
     } else {
         if (inputBarras.value === 'SEM GTIN') inputBarras.value = '';
         inputBarras.readOnly = false;
-        inputBarras.classList.remove('bg-light');
+        inputBarras.classList.remove('bg-light', 'fw-bold', 'text-primary');
+        if (hiddenGerado) hiddenGerado.value = 'false';
+        if (badgeGerado) badgeGerado.classList.add('d-none');
     }
 }
 
@@ -292,18 +342,24 @@ function toggleCamposTintometrico() {
     let chkBase = document.getElementById('chkProdutoBase');
     let divBase = document.getElementById('divCamposTintometrico');
     if (!chkBase || !divBase) return;
-    
+
+    let selBase = document.getElementById('formBaseTintometrica');
+    let selTam = document.getElementById('formTamanhoTintometrico');
+    let chkCorante = document.getElementById('chkProdutoCorante');
+
     if (chkBase.checked) {
         divBase.style.display = 'block';
-        document.getElementById('formBaseTintometrica').required = true;
-        document.getElementById('formTamanhoTintometrico').required = true;
-        
-        document.getElementById('chkProdutoCorante').checked = false;
-        toggleCamposCorante(true); 
+        if (selBase) selBase.required = true;
+        if (selTam) selTam.required = true;
+
+        if (chkCorante) {
+            chkCorante.checked = false;
+            toggleCamposCorante(true);
+        }
     } else {
         divBase.style.display = 'none';
-        document.getElementById('formBaseTintometrica').required = false;
-        document.getElementById('formTamanhoTintometrico').required = false;
+        if (selBase) selBase.required = false;
+        if (selTam) selTam.required = false;
     }
 }
 
@@ -311,18 +367,21 @@ function toggleCamposCorante(preventLoop = false) {
     let chkCorante = document.getElementById('chkProdutoCorante');
     let divCorante = document.getElementById('divCamposCorante');
     if (!chkCorante || !divCorante) return;
-    
+
+    let selCorante = document.getElementById('formCoranteTintometrico');
+    let chkBase = document.getElementById('chkProdutoBase');
+
     if (chkCorante.checked) {
         divCorante.style.display = 'block';
-        document.getElementById('formCoranteTintometrico').required = true;
-        
-        if (!preventLoop) {
-            document.getElementById('chkProdutoBase').checked = false;
+        if (selCorante) selCorante.required = true;
+
+        if (!preventLoop && chkBase) {
+            chkBase.checked = false;
             toggleCamposTintometrico();
         }
     } else {
         divCorante.style.display = 'none';
-        document.getElementById('formCoranteTintometrico').required = false;
+        if (selCorante) selCorante.required = false;
     }
 }
 
@@ -336,7 +395,7 @@ function aplicarOrdenacao(campo, ordem) {
         let btnA = a.querySelector('button[onclick="prepararEdicao(this)"]');
         let btnB = b.querySelector('button[onclick="prepararEdicao(this)"]');
         if (!btnA || !btnB) return 0;
-        
+
         let valA = 0, valB = 0;
 
         if (campo === 'custo') {
@@ -354,11 +413,11 @@ function aplicarOrdenacao(campo, ordem) {
     });
 
     linhasArray.forEach(linha => tbody.appendChild(linha));
-    
+
     let linhaVazia = document.getElementById('linhaVazia');
     let linhaNenhum = document.getElementById('linhaNenhumResultado');
-    if(linhaVazia) tbody.appendChild(linhaVazia);
-    if(linhaNenhum) tbody.appendChild(linhaNenhum);
+    if (linhaVazia) tbody.appendChild(linhaVazia);
+    if (linhaNenhum) tbody.appendChild(linhaNenhum);
 }
 
 // ==========================================
@@ -367,7 +426,7 @@ function aplicarOrdenacao(campo, ordem) {
 function calcularVenda() {
     let elCusto = document.getElementById('formPrecoCusto');
     let elMargem = document.getElementById('formMargemLucro');
-    if(!elCusto || !elMargem) return;
+    if (!elCusto || !elMargem) return;
 
     let custo = parseFloat(elCusto.value.replace(',', '.')) || 0;
     let margem = parseFloat(elMargem.value.replace(',', '.')) || 0;
@@ -378,11 +437,11 @@ function calcularVenda() {
 function calcularMargem() {
     let elCusto = document.getElementById('formPrecoCusto');
     let elVenda = document.getElementById('formPrecoVenda');
-    if(!elCusto || !elVenda) return;
+    if (!elCusto || !elVenda) return;
 
     let custo = parseFloat(elCusto.value.replace(',', '.')) || 0;
     let venda = parseFloat(elVenda.value.replace(',', '.')) || 0;
-    
+
     if (custo > 0) {
         let margem = ((venda - custo) / custo) * 100;
         document.getElementById('formMargemLucro').value = margem.toFixed(2).replace('.', ',');
@@ -397,12 +456,14 @@ function abrirModalNovo() {
     document.getElementById('modalTitulo').innerText = "📦 Novo Produto";
     document.getElementById('formId').value = "";
     document.getElementById('formNome').value = "";
-    
+
     document.getElementById('formCodBarras').value = "";
     document.getElementById('chkSemGtin').checked = false;
     document.getElementById('formCodBarras').readOnly = false;
-    document.getElementById('formCodBarras').classList.remove('bg-light');
-    
+    document.getElementById('formCodBarras').classList.remove('bg-light', 'fw-bold', 'text-primary');
+    document.getElementById('formCodBarrasGeradoHidden').value = "false";
+    document.getElementById('badgeCodGerado').classList.add('d-none');
+
     const campoCodInterno = document.getElementById('formCodInterno');
     campoCodInterno.value = "";
     campoCodInterno.placeholder = "Automático";
@@ -414,51 +475,70 @@ function abrirModalNovo() {
     document.getElementById('formPrecoCusto').value = "0,00";
     document.getElementById('formMargemLucro').value = "0,00";
     document.getElementById('formPrecoVenda').value = "0,00";
-    
+
     document.getElementById('formMarca').value = "";
     document.getElementById('formFamilia').value = "";
     document.getElementById('formUnidade').value = "";
     document.getElementById('formStatus').value = "ATIVO";
     document.getElementById('formEstoque').value = "0";
 
-    // 🚀 ZERA OS CAMPOS FISCAIS PARA EVITAR LIXO DE MEMÓRIA
-    document.getElementById('formOrigem').value = "0"; 
+    document.getElementById('formOrigem').value = "0";
     document.getElementById('formNcm').value = "";
     document.getElementById('formCest').value = "";
-    document.getElementById('formCsosn').value = ""; 
-    document.getElementById('formCfop').value = ""; 
+    document.getElementById('formCsosn').value = "";
+    document.getElementById('formCfop').value = "";
 
-    document.getElementById('chkProdutoBase').checked = false;
-    document.getElementById('formBaseTintometrica').value = "";
-    document.getElementById('formTamanhoTintometrico').value = "";
-    toggleCamposTintometrico();
-    
-    document.getElementById('chkProdutoCorante').checked = false;
-    document.getElementById('formCoranteTintometrico').value = "";
-    toggleCamposCorante();
+    // Blindagem caso o Módulo Tintométrico esteja desligado/travado
+    let chkBase = document.getElementById('chkProdutoBase');
+    if (chkBase) {
+        chkBase.checked = false;
+        let selBase = document.getElementById('formBaseTintometrica');
+        let selTam = document.getElementById('formTamanhoTintometrico');
+        if (selBase) selBase.value = "";
+        if (selTam) selTam.value = "";
+        toggleCamposTintometrico();
+    }
 
-    if(meuModalProduto) meuModalProduto.show();
+    let chkCorante = document.getElementById('chkProdutoCorante');
+    if (chkCorante) {
+        chkCorante.checked = false;
+        let selCorante = document.getElementById('formCoranteTintometrico');
+        if (selCorante) selCorante.value = "";
+        toggleCamposCorante();
+    }
+
+    if (meuModalProduto) meuModalProduto.show();
 }
-
 
 function prepararEdicao(botao) {
     document.getElementById('modalTitulo').innerText = "✏️ Editar Produto";
 
     document.getElementById('formId').value = botao.getAttribute('data-id');
     document.getElementById('formNome').value = botao.getAttribute('data-nome');
-    
+
     let codBarras = botao.getAttribute('data-cod');
+    let codGerado = botao.getAttribute('data-cod_gerado') === 'true';
     document.getElementById('formCodBarras').value = codBarras;
+    document.getElementById('formCodBarrasGeradoHidden').value = codGerado ? "true" : "false";
+
     if (codBarras === 'SEM GTIN') {
         document.getElementById('chkSemGtin').checked = true;
         document.getElementById('formCodBarras').readOnly = true;
         document.getElementById('formCodBarras').classList.add('bg-light');
+        document.getElementById('formCodBarras').classList.remove('fw-bold', 'text-primary');
+        document.getElementById('badgeCodGerado').classList.add('d-none');
+    } else if (codGerado) {
+        document.getElementById('chkSemGtin').checked = false;
+        document.getElementById('formCodBarras').readOnly = true;
+        document.getElementById('formCodBarras').classList.add('bg-light', 'fw-bold', 'text-primary');
+        document.getElementById('badgeCodGerado').classList.remove('d-none');
     } else {
         document.getElementById('chkSemGtin').checked = false;
         document.getElementById('formCodBarras').readOnly = false;
-        document.getElementById('formCodBarras').classList.remove('bg-light');
+        document.getElementById('formCodBarras').classList.remove('bg-light', 'fw-bold', 'text-primary');
+        document.getElementById('badgeCodGerado').classList.add('d-none');
     }
-    
+
     let codInterno = botao.getAttribute('data-cod_interno');
     const campoCodInterno = document.getElementById('formCodInterno');
     campoCodInterno.value = codInterno || "---";
@@ -480,47 +560,50 @@ function prepararEdicao(botao) {
     document.getElementById('formEstoque').value = botao.getAttribute('data-estoque');
     document.getElementById('formUnidade').value = botao.getAttribute('data-unidade');
 
-    // 🚀 PREENCHE OS DADOS FISCAIS ESPECÍFICOS DAQUELE PRODUTO
     let origemProduto = botao.getAttribute('data-origem');
     document.getElementById('formOrigem').value = origemProduto ? origemProduto : "0";
-    
+
     document.getElementById('formNcm').value = botao.getAttribute('data-ncm');
     document.getElementById('formCest').value = botao.getAttribute('data-cest');
-    
+
     let csosn = botao.getAttribute('data-csosn');
     document.getElementById('formCsosn').value = csosn ? csosn : "";
-    
+
     let cfop = botao.getAttribute('data-cfop');
     document.getElementById('formCfop').value = cfop ? cfop : "";
 
-    if (window.MAPA_VINCULOS && codInterno) {
-        let vinculoBase = window.MAPA_VINCULOS[codInterno];
-        if (vinculoBase) {
-            document.getElementById('chkProdutoBase').checked = true;
-            document.getElementById('formBaseTintometrica').value = vinculoBase.base;
-            document.getElementById('formTamanhoTintometrico').value = vinculoBase.tamanho;
+    // Blindagem caso o Módulo Tintométrico esteja desligado/travado
+    let chkBase = document.getElementById('chkProdutoBase');
+    if (chkBase) {
+        let selBase = document.getElementById('formBaseTintometrica');
+        let selTam = document.getElementById('formTamanhoTintometrico');
+        if (window.MAPA_VINCULOS && codInterno && window.MAPA_VINCULOS[codInterno]) {
+            let vinculoBase = window.MAPA_VINCULOS[codInterno];
+            chkBase.checked = true;
+            if (selBase) selBase.value = vinculoBase.base;
+            if (selTam) selTam.value = vinculoBase.tamanho;
         } else {
-            document.getElementById('chkProdutoBase').checked = false;
-            document.getElementById('formBaseTintometrica').value = "";
-            document.getElementById('formTamanhoTintometrico').value = "";
+            chkBase.checked = false;
+            if (selBase) selBase.value = "";
+            if (selTam) selTam.value = "";
         }
+        toggleCamposTintometrico();
     }
-    
-    if (window.MAPA_VINCULOS_PIGMENTOS && codInterno) {
-        let idFormulaCorante = window.MAPA_VINCULOS_PIGMENTOS[codInterno];
-        if (idFormulaCorante) {
-            document.getElementById('chkProdutoCorante').checked = true;
-            document.getElementById('formCoranteTintometrico').value = idFormulaCorante;
-        } else {
-            document.getElementById('chkProdutoCorante').checked = false;
-            document.getElementById('formCoranteTintometrico').value = "";
-        }
-    }
-    
-    toggleCamposTintometrico();
-    toggleCamposCorante(true); 
 
-    if(meuModalProduto) meuModalProduto.show();
+    let chkCorante = document.getElementById('chkProdutoCorante');
+    if (chkCorante) {
+        let selCorante = document.getElementById('formCoranteTintometrico');
+        if (window.MAPA_VINCULOS_PIGMENTOS && codInterno && window.MAPA_VINCULOS_PIGMENTOS[codInterno]) {
+            chkCorante.checked = true;
+            if (selCorante) selCorante.value = window.MAPA_VINCULOS_PIGMENTOS[codInterno];
+        } else {
+            chkCorante.checked = false;
+            if (selCorante) selCorante.value = "";
+        }
+        toggleCamposCorante(true);
+    }
+
+    if (meuModalProduto) meuModalProduto.show();
 }
 
 // ==========================================
@@ -544,7 +627,7 @@ function processarBip(event, codigoBruto) {
                     if (item) {
                         item.qtd++;
                     } else {
-                        itensEntrada.push({id: data.id, nome: data.nome, codigo: codigoLimpo, qtd: 1});
+                        itensEntrada.push({ id: data.id, nome: data.nome, codigo: codigoLimpo, qtd: 1 });
                     }
                     document.getElementById('bipador').value = '';
                     renderListaCarga();
@@ -598,7 +681,7 @@ function removerItemCarga(idProduto, nomeProduto) {
 }
 
 function prepararConferencia() {
-    if(itensEntrada.length === 0) {
+    if (itensEntrada.length === 0) {
         window.mostrarAviso("Bipe algum produto antes de conferir!", 'aviso');
         return;
     }
@@ -621,7 +704,7 @@ function prepararConferencia() {
 }
 
 function confirmarEfetivacao() {
-    if(!window.CSRF_TOKEN) {
+    if (!window.CSRF_TOKEN) {
         window.mostrarAviso("Erro de segurança: Token CSRF não encontrado. Atualize a página e tente novamente.", 'erro');
         return;
     }
@@ -632,72 +715,67 @@ function confirmarEfetivacao() {
 
     fetch(`/api/efetivar-entrada/?_nocache=${Date.now()}`, {
         method: 'POST',
-        headers: {'Content-Type': 'application/json', 'X-CSRFToken': window.CSRF_TOKEN},
-        body: JSON.stringify({itens: itensEntrada})
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': window.CSRF_TOKEN },
+        body: JSON.stringify({ itens: itensEntrada })
     })
-    .then(res => res.json())
-    .then(data => {
-        if(data.status === 'sucesso') {
-            window.mostrarAviso("Estoque atualizado com sucesso!", 'sucesso');
-            itensEntrada = [];
-            renderListaCarga();
+        .then(res => res.json())
+        .then(data => {
+            if (data.status === 'sucesso') {
+                window.mostrarAviso("Estoque atualizado com sucesso!", 'sucesso');
+                itensEntrada = [];
+                renderListaCarga();
 
-            var modalEl = document.getElementById('modalConferencia');
-            var modalObj = bootstrap.Modal.getInstance(modalEl);
-            modalObj.hide();
+                var modalEl = document.getElementById('modalConferencia');
+                var modalObj = bootstrap.Modal.getInstance(modalEl);
+                modalObj.hide();
 
+                btn.disabled = false;
+                btn.innerText = "✅ Confirmar Entrada no Estoque";
+            } else {
+                window.mostrarAviso("Erro ao salvar: " + data.mensagem, 'erro');
+                btn.disabled = false;
+                btn.innerText = "✅ Confirmar Entrada no Estoque";
+            }
+        })
+        .catch(error => {
+            window.mostrarAviso("Erro ao tentar salvar no banco de dados.", 'erro');
             btn.disabled = false;
             btn.innerText = "✅ Confirmar Entrada no Estoque";
-        } else {
-            window.mostrarAviso("Erro ao salvar: " + data.mensagem, 'erro');
-            btn.disabled = false;
-            btn.innerText = "✅ Confirmar Entrada no Estoque";
-        }
-    })
-    .catch(error => {
-        window.mostrarAviso("Erro ao tentar salvar no banco de dados.", 'erro');
-        btn.disabled = false;
-        btn.innerText = "✅ Confirmar Entrada no Estoque";
-    });
+        });
 }
 
 function abrirAvisoProduto(id, aviso) {
     let modal = new bootstrap.Modal(document.getElementById('modalAvisoProduto'));
     let headerText = document.querySelector('#modalAvisoProduto .modal-title');
     let footer = document.querySelector('#modalAvisoProduto .modal-footer');
-    
-    // Se for o aviso especial de queda de preço (novo sistema)
+
     if (aviso.startsWith('BAIXA_CUSTO|')) {
         let partes = aviso.split('|');
         let custoAntigo = parseFloat(partes[1]).toFixed(2).replace('.', ',');
         let novoCusto = parseFloat(partes[2]).toFixed(2).replace('.', ',');
-        
+
         let nomeProd = document.getElementById('nome-prod-' + id).innerText;
-        
+
         headerText.innerHTML = '<i class="bi bi-arrow-down-circle-fill"></i> Queda de Custo na NFe';
         document.getElementById('avisoProdNome').innerText = nomeProd;
         document.getElementById('textoAvisoProduto').innerText = `O preço de custo de R$ ${custoAntigo} foi para R$ ${novoCusto} na última NFe de entrada do fornecedor.\n\nDeseja continuar com o custo cadastrado ou atualizar para o novo valor?`;
-        
-        document.getElementById('avisoProdId').value = id;
-        document.getElementById('avisoNovoCusto').value = partes[2]; 
 
-        // Restaura os dois botões de decisão
+        document.getElementById('avisoProdId').value = id;
+        document.getElementById('avisoNovoCusto').value = partes[2];
+
         footer.innerHTML = `
             <button class="btn btn-outline-secondary fw-bold px-3 py-2 w-100" style="max-width: 200px;" onclick="resolverCusto(false)">Manter Custo Atual</button>
             <button class="btn btn-success fw-bold px-3 py-2 w-100 shadow-sm" style="max-width: 200px;" onclick="resolverCusto(true)">Atualizar Custo</button>
         `;
-        
+
         modal.show();
-    } 
-    // Se for o aviso antigo (O custo aumentou de X para Y...)
-    else {
+    } else {
         headerText.innerHTML = '<i class="bi bi-bell-fill"></i> Aviso de Reajuste Automático';
         document.getElementById('avisoProdNome').innerText = "Atenção ao Histórico";
         document.getElementById('textoAvisoProduto').innerText = aviso;
-        
-        // Remove os botões de decisão e deixa apenas o "Entendido"
+
         footer.innerHTML = '<button class="btn btn-warning fw-bold text-dark px-4" data-bs-dismiss="modal">Entendido</button>';
-        
+
         modal.show();
     }
 }
@@ -706,55 +784,51 @@ function resolverCusto(atualizar) {
     let id = document.getElementById('avisoProdId').value;
     let btnSucesso = document.querySelector('#modalAvisoProduto .btn-success');
     let btnManter = document.querySelector('#modalAvisoProduto .btn-outline-secondary');
-    
+
     let textoOriginal = btnSucesso.innerHTML;
     btnSucesso.innerHTML = "⏳ Processando...";
     btnSucesso.disabled = true;
     btnManter.disabled = true;
-    
+
     fetch('/api/resolver-alerta-custo/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-CSRFToken': window.CSRF_TOKEN },
         body: JSON.stringify({ produto_id: id, atualizar: atualizar })
     })
-    .then(res => res.json())
-    .then(data => {
-        if (data.sucesso) {
-            // Some o ícone de aviso da tabela visualmente
-            let celulaAlerta = document.getElementById('celula-alerta-' + id);
-            if(celulaAlerta) celulaAlerta.innerHTML = '<span class="text-muted">-</span>';
-            
-            // Se o usuário optou por Atualizar, altera a tabela na hora sem precisar de F5
-            if (atualizar) {
-                let novoCusto = parseFloat(document.getElementById('avisoNovoCusto').value);
-                let btnEditar = document.getElementById('btn-editar-' + id);
-                let margem = parseFloat(btnEditar.getAttribute('data-margem'));
-                
-                // Calcula a nova venda na tela com base no markup mantido
-                let novaVenda = novoCusto + (novoCusto * (margem / 100));
-                
-                document.getElementById('td-custo-' + id).innerText = 'R$ ' + novoCusto.toFixed(2).replace('.', ',');
-                document.getElementById('td-venda-' + id).innerText = 'R$ ' + novaVenda.toFixed(2).replace('.', ',');
-                
-                btnEditar.setAttribute('data-custo', novoCusto.toFixed(2).replace('.', ','));
-                btnEditar.setAttribute('data-venda', novaVenda.toFixed(2).replace('.', ','));
-            }
-            
-            let modalObj = bootstrap.Modal.getInstance(document.getElementById('modalAvisoProduto'));
-            if(modalObj) modalObj.hide();
-            
-            window.mostrarAviso(atualizar ? "Custo e Venda atualizados com sucesso!" : "Custo mantido e aviso removido.", "sucesso");
-        } else {
-            window.mostrarAviso("Erro: " + data.erro, "erro");
-        }
-    })
-    .catch(err => {
-        window.mostrarAviso("Falha de conexão com o servidor.", "erro");
-    })
-    .finally(() => {
-        btnSucesso.innerHTML = textoOriginal;
-        btnSucesso.disabled = false;
-        btnManter.disabled = false;
-    });
-}
+        .then(res => res.json())
+        .then(data => {
+            if (data.sucesso) {
+                let celulaAlerta = document.getElementById('celula-alerta-' + id);
+                if (celulaAlerta) celulaAlerta.innerHTML = '<span class="text-muted">-</span>';
 
+                if (atualizar) {
+                    let novoCusto = parseFloat(document.getElementById('avisoNovoCusto').value);
+                    let btnEditar = document.getElementById('btn-editar-' + id);
+                    let margem = parseFloat(btnEditar.getAttribute('data-margem'));
+
+                    let novaVenda = novoCusto + (novoCusto * (margem / 100));
+
+                    document.getElementById('td-custo-' + id).innerText = 'R$ ' + novoCusto.toFixed(2).replace('.', ',');
+                    document.getElementById('td-venda-' + id).innerText = 'R$ ' + novaVenda.toFixed(2).replace('.', ',');
+
+                    btnEditar.setAttribute('data-custo', novoCusto.toFixed(2).replace('.', ','));
+                    btnEditar.setAttribute('data-venda', novaVenda.toFixed(2).replace('.', ','));
+                }
+
+                let modalObj = bootstrap.Modal.getInstance(document.getElementById('modalAvisoProduto'));
+                if (modalObj) modalObj.hide();
+
+                window.mostrarAviso(atualizar ? "Custo e Venda atualizados com sucesso!" : "Custo mantido e aviso removido.", "sucesso");
+            } else {
+                window.mostrarAviso("Erro: " + data.erro, "erro");
+            }
+        })
+        .catch(err => {
+            window.mostrarAviso("Falha de conexão com o servidor.", "erro");
+        })
+        .finally(() => {
+            btnSucesso.innerHTML = textoOriginal;
+            btnSucesso.disabled = false;
+            btnManter.disabled = false;
+        });
+}

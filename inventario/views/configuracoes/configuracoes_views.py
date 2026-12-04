@@ -209,6 +209,8 @@ def salvar_configuracoes_sistema(request):
 @csrf_exempt
 def api_gerenciar_auxiliares(request):
     """ API chamada via AJAX pela tela de Auxiliares (Marcas, Famílias, Unidades) """
+    from inventario.models import UnidadeMedida
+
     if 'usuario_logado' not in request.session:
         return JsonResponse({'sucesso': False, 'erro': 'Acesso negado.'}, status=403)
 
@@ -218,7 +220,7 @@ def api_gerenciar_auxiliares(request):
             acao = dados.get('acao')
             tabela = dados.get('tabela')
             item_id = dados.get('id')
-            novo_nome = dados.get('nome', '').strip()
+            novo_nome = dados.get('nome', '').strip().upper()
 
             if acao in ['adicionar', 'editar'] and not novo_nome:
                 return JsonResponse({'sucesso': False, 'erro': 'O nome não pode ficar vazio.'})
@@ -244,13 +246,21 @@ def api_gerenciar_auxiliares(request):
                     Marca.objects.filter(id=item_id).delete()
 
             elif tabela == 'un':
-                with connections['default'].cursor() as cursor:
-                    if acao == 'adicionar':
-                        cursor.execute("INSERT INTO inventario_un (nome) VALUES (%s)", [novo_nome])
-                    elif acao == 'editar' and item_id:
-                        cursor.execute("UPDATE inventario_un SET nome = %s WHERE id = %s", [novo_nome, item_id])
-                    elif acao == 'excluir' and item_id:
-                        cursor.execute("DELETE FROM inventario_un WHERE id = %s", [item_id])
+                if acao == 'adicionar':
+                    if UnidadeMedida.objects.filter(nome=novo_nome).exists():
+                        return JsonResponse({'sucesso': False, 'erro': f'A unidade "{novo_nome}" já está cadastrada.'})
+                    UnidadeMedida.objects.create(nome=novo_nome, criada_por_xml=False)
+                elif acao == 'editar' and item_id:
+                    un = get_object_or_404(UnidadeMedida, id=item_id)
+                    if un.criada_por_xml:
+                        return JsonResponse({'sucesso': False, 'erro': 'Unidades criadas automaticamente por XML fiscal não podem ser editadas.'})
+                    un.nome = novo_nome
+                    un.save()
+                elif acao == 'excluir' and item_id:
+                    un = get_object_or_404(UnidadeMedida, id=item_id)
+                    if un.criada_por_xml:
+                        return JsonResponse({'sucesso': False, 'erro': 'Unidades criadas automaticamente por XML fiscal não podem ser excluídas.'})
+                    un.delete()
             else:
                 return JsonResponse({'sucesso': False, 'erro': 'Tabela desconhecida.'})
 
@@ -258,3 +268,4 @@ def api_gerenciar_auxiliares(request):
         except Exception as e:
             return JsonResponse({'sucesso': False, 'erro': str(e)})
     return JsonResponse({'sucesso': False, 'erro': 'Método inválido.'})
+

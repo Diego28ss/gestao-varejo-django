@@ -45,7 +45,6 @@ urlpatterns = [
     path('gerenciapainel/configuracoes/fidelidade/', configuracoes_views.config_fidelidade, name='config_fidelidade'),
     path('gerenciapainel/configuracoes/estoque/', configuracoes_views.config_estoque, name='config_estoque'),
     path('gerenciapainel/configuracoes/auxiliares/', configuracoes_views.config_auxiliares, name='config_auxiliares'),
-    # A rota config_fiscal foi removida!
     path('api/auxiliares/', configuracoes_views.api_gerenciar_auxiliares, name='api_gerenciar_auxiliares'),
     path('gerenciapainel/configuracoes/maquininha/', configuracoes_views.config_maquininha, name='config_maquininha'),
 
@@ -98,6 +97,7 @@ urlpatterns = [
     path('estoque/salvar/', estoque_catalogo_views.salvar_produto, name='salvar_produto'),
     path('estoque/excluir/<int:id>/', estoque_catalogo_views.excluir_produto, name='excluir_produto'),
     path('api/produto-por-codigo/', estoque_catalogo_views.api_produto_por_codigo, name='api_produto_por_codigo'),
+    path('api/gerar-codigo-barras/', estoque_catalogo_views.api_gerar_codigo_barras, name='api_gerar_codigo_barras'),
     path('estoquepainel/relatorio-auditoria/', estoque_operacoes_views.tela_relatorio_auditoria, name='tela_relatorio_auditoria'),
     
     # 🚀 FASE 1: ENTRADA DE NFe E CARGAS
@@ -181,6 +181,7 @@ urlpatterns = [
     path('gerenciapainel/centrofiscal/', gerencia_views.tela_centro_fiscal, name='tela_centro_fiscal'),
     path('gerenciapainel/relatoriospainel/', gerencia_views.tela_relatorios_painel, name='tela_relatorios_painel'),
     path('gerenciapainel/relatoriospainel/comissao/', gerencia_views.relatorio_comissao, name='relatorio_comissao'),
+    path('gerenciapainel/relatoriospainel/codigos-barras-xml/', gerencia_views.tela_relatorio_codigos_barras_xml, name='tela_relatorio_codigos_barras_xml'),
     path('gerenciapainel/emitirnota/', gerencia_views.emitir_notas, name='emitir_notas'),
     path('gerenciapainel/consultanfe/', gerencia_views.tela_consulta_nfe, name='tela_consulta_nfe'),
     path('gerenciapainel/consultanfce/', gerencia_views.tela_consulta_nfce, name='tela_consulta_nfce'), 
@@ -215,14 +216,11 @@ urlpatterns = [
     # 🤖 SUPORTE INTELIGENTE 24H (GEMINI)
     path('api/suporte-ia/', suporte_views.api_chat_suporte, name='api_chat_suporte'),
     path('api/suporte-ia/feedback/', suporte_views.api_feedback_suporte, name='api_feedback_suporte'),
-    path('api/suporte-ia/', suporte_views.api_chat_suporte, name='api_chat_suporte'),
-    path('api/suporte-ia/feedback/', suporte_views.api_feedback_suporte, name='api_feedback_suporte'),
     path('api/suporte-ia/ensinar/', suporte_views.api_ensinar_ia, name='api_ensinar_ia'),
     path('gerenciapainel/aprendizado-ia/', suporte_views.tela_aprendizado_ia, name='tela_aprendizado_ia'),
     path('api/verificar-estoques-nfe/', estoque_entrada_views.api_verificar_estoques_nfe, name='api_verificar_estoques_nfe'),
+    path('dev/salvar-modulos/', dev.salvar_modulos_dev, name='salvar_modulos_dev'),
     path('gerenciapainel/configuracoes/loja/', configuracoes_views.configuracoes_loja, name='configuracoes_loja'),
-    
-    
 ]
 
 if settings.DEBUG:

@@ -1,0 +1,66 @@
+{% extends 'inventario/base.html' %}
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4 p-3 bg-white shadow-sm rounded border-start border-4 border-info">
+        <div>
+            <h4 class="mb-0 fw-bold" style="color: var(--azul-escuro);">
+                <i class="bi bi-upc-scan text-info me-2"></i> Atualizações de Código de Barras via XML
+            </h4>
+            <small class="text-muted">Produtos que possuíam código interno gerado pelo sistema e receberam o código oficial do fornecedor na entrada de NF-e.</small>
+        </div>
+        <div class="d-flex gap-2">
+            <form method="POST">
+                {% csrf_token %}
+                <input type="hidden" name="acao" value="marcar_vistos">
+                <button type="submit" class="btn btn-success fw-bold shadow-sm">
+                    <i class="bi bi-check2-all"></i> Marcar Todos como Ciente
+                </button>
+            </form>
+            <a href="{% url 'tela_relatorios_painel' %}" class="btn btn-outline-secondary fw-bold">⬅️ Voltar</a>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle text-center mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Data / Hora</th>
+                        <th class="text-start">Produto</th>
+                        <th>NF-e</th>
+                        <th>Código Antigo (Sistema)</th>
+                        <th>Código Novo (XML Oficial)</th>
+                        <th>Operador</th>
+                        <th>Status Etiqueta</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in historico %}
+                    <tr class="{% if not item.visto %}table-warning{% endif %}">
+                        <td>{{ item.data_alteracao|date:"d/m/Y H:i" }}</td>
+                        <td class="text-start fw-bold" style="color: #0D1B4C;">
+                            {{ item.produto.cod_interno }} - {{ item.produto.nome }}
+                        </td>
+                        <td><span class="badge bg-secondary">{{ item.numero_nfe|default:"---" }}</span></td>
+                        <td><span class="badge bg-danger">{{ item.codigo_antigo }}</span></td>
+                        <td><span class="badge bg-success">{{ item.codigo_novo }}</span></td>
+                        <td>{{ item.usuario.login|default:"Sistema" }}</td>
+                        <td>
+                            {% if item.visto %}
+                                <span class="badge bg-light text-muted border">Etiqueta Atualizada</span>
+                            {% else %}
+                                <span class="badge bg-warning text-dark fw-bold">Trocar Etiqueta na Loja</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="7" class="py-5 text-muted">Nenhum código de barras interno foi substituído por XML até o momento.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

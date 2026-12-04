@@ -63,14 +63,20 @@
                 
                 <hr class="opacity-25 my-3">
                 
-                <!-- 🚀 BARRA DE PESQUISA UNIVERSAL -->
+                <!-- BARRA DE PESQUISA UNIVERSAL -->
                 <div class="d-flex gap-2 align-items-start mb-2">
                     <div class="flex-grow-1">
                         {% include 'inventario/partials/busca.html' %}
                     </div>
+                    {% if status_modulo_tintometrico == 'ATIVO' %}
                     <button type="button" class="btn text-white fw-bold shadow-sm px-4" style="background-color: #FF7043; white-space: nowrap; height: 48px;" onclick="abrirModalMenuTintometrico()">
                         <i class="bi bi-droplet-half"></i> Tintométrico
                     </button>
+                    {% elif status_modulo_tintometrico == 'TRAVADO' %}
+                    <button type="button" class="btn btn-secondary fw-bold shadow-sm px-4" style="white-space: nowrap; height: 48px;" onclick="abrirModalModuloTravado('Módulo Tintométrico')">
+                        <i class="bi bi-lock-fill text-warning"></i> Tintométrico
+                    </button>
+                    {% endif %}
                 </div>
             </div>
         </div>
@@ -103,11 +109,11 @@
                 </div>
 
                 <div class="mb-3">
-                    <label class="form-label small fw-bold text-secondary mb-1">Pintor / Indicante</label>
+                    <label class="form-label small fw-bold text-secondary mb-1">Indicante</label>
                     <select id="selectIndicante" class="form-select border-secondary shadow-sm">
                         <option value="">-- NENHUM --</option>
-                        {% for pintor in pintores %}
-                        <option value="{{ pintor.nome }}">{{ pintor.nome }}</option>
+                        {% for ind in indicantes|default:pintores %}
+                        <option value="{{ ind.nome }}">{{ ind.nome }}</option>
                         {% endfor %}
                     </select>
                 </div>
@@ -166,7 +172,7 @@
           
           <div class="mb-3">
               <label class="form-label fw-bold text-secondary">Nome que sairá no Cupom/Orçamento:</label>
-              <input type="text" id="inputNomeCustomizado" class="form-control form-control-lg border-secondary shadow-sm" placeholder="Ex: TINTA ACRILICA - AZUL OCEANO">
+              <input type="text" id="inputNomeCustomizado" class="form-control form-control-lg border-secondary shadow-sm" placeholder="Ex: PRODUTO PERSONALIZADO - TAMANHO G">
           </div>
           
           <div class="mb-3 p-3 bg-light border rounded">
@@ -228,12 +234,13 @@
     </div>
 </div>
 
+{% if status_modulo_tintometrico == 'ATIVO' %}
 <!-- Modal Tintométrico -->
 <div class="modal fade" id="modalTintometrico" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-xl modal-dialog-centered">
       <div class="modal-content shadow-lg border-0">
         <div class="modal-header text-white" style="background-color: var(--azul-escuro);">
-          <h5 class="modal-title fw-bold"><i class="bi bi-palette-fill me-2"></i> Tinta Preparada</h5>
+          <h5 class="modal-title fw-bold"><i class="bi bi-palette-fill me-2"></i> Sistema Tintométrico</h5>
           <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
         </div>
         <div class="modal-body p-0" style="background-color: #f8f9fa;">
@@ -248,6 +255,7 @@
       </div>
     </div>
 </div>
+{% endif %}
 
 <!-- Modal Cancelar Pedido -->
 <div class="modal fade" id="modalCancelarPedido" tabindex="-1" aria-hidden="true">

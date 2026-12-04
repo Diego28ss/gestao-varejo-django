@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cartão de Visita - TecVarejo (90x50mm)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+        :root {
+            --azul-escuro: #0D1B4C;
+            --azul-confianca: #1565C0;
+            --turquesa-automacao: #00B8D4;
+            --verde-crescimento: #4CAF50;
+            --branco: #FFFFFF;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #e9ecef;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            gap: 24px;
+            padding: 20px;
+        }
+
+        .aviso-impressao {
+            background: #fff;
+            padding: 10px 18px;
+            border-radius: 8px;
+            font-size: 13px;
+            color: #333;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            text-align: center;
+        }
+
+        .rotulo-lado {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #555;
+            margin-bottom: 6px;
+        }
+
+        /* ==========================================
+           DIMENSÃO EXATA: 90mm x 50mm
+           ========================================== */
+        .cartao {
+            width: 90mm;
+            height: 50mm;
+            border-radius: 3mm;
+            overflow: hidden;
+            box-shadow: 0 8px 20px rgba(13, 27, 76, 0.18);
+            position: relative;
+        }
+
+        /* ==========================================
+           FRENTE DO CARTÃO
+           ========================================== */
+        .frente {
+            background-color: var(--azul-escuro);
+            color: var(--branco);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            text-align: center;
+            padding: 0 6mm 4.5mm 6mm;
+        }
+
+        .barra-topo-frente {
+            width: 100%;
+            height: 1.8mm;
+            background: linear-gradient(90deg, var(--azul-confianca), var(--turquesa-automacao));
+        }
+
+        .logo-box {
+            margin-top: 2mm;
+        }
+
+        .logo-titulo {
+            font-size: 24pt;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            line-height: 1.1;
+        }
+
+        .logo-titulo .tec {
+            color: var(--turquesa-automacao);
+        }
+
+        .logo-titulo .varejo {
+            color: var(--branco);
+        }
+
+        .logo-subtitulo {
+            font-size: 6.8pt;
+            font-weight: 600;
+            letter-spacing: 1.6px;
+            color: #cfd8dc;
+            margin-top: 1.5mm;
+            text-transform: uppercase;
+        }
+
+        .rodape-frente {
+            width: 100%;
+            border-top: 0.3mm solid rgba(0, 184, 212, 0.35);
+            padding-top: 2mm;
+            font-size: 7pt;
+            color: #e0f7fa;
+            font-weight: 500;
+        }
+
+        /* ==========================================
+           VERSO DO CARTÃO
+           ========================================== */
+        .verso {
+            background-color: var(--branco);
+            color: var(--azul-escuro);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 4.5mm 5mm;
+            border: 0.2mm solid #dee2e6;
+        }
+
+        .verso-conteudo {
+            display: flex;
+            justify-content: space-between;
+            align-items: stretch;
+            gap: 3mm;
+            flex: 1;
+        }
+
+        .col-beneficios {
+            width: 57%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .col-beneficios h3 {
+            font-size: 7.5pt;
+            font-weight: 800;
+            color: var(--azul-escuro);
+            margin-bottom: 2mm;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+
+        .lista-recursos {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 1.3mm;
+        }
+
+        .lista-recursos li {
+            font-size: 6.8pt;
+            font-weight: 600;
+            color: #1e293b;
+            display: flex;
+            align-items: center;
+            gap: 1.5mm;
+        }
+
+        .lista-recursos li i {
+            color: var(--verde-crescimento);
+            font-size: 7.5pt;
+        }
+
+        .divisor-vertical {
+            width: 0.3mm;
+            background-color: #e2e8f0;
+            margin: 1mm 0;
+        }
+
+        .col-contato {
+            width: 40%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: flex-start;
+        }
+
+        .nome-contato {
+            font-size: 9pt;
+            font-weight: 800;
+            color: var(--azul-escuro);
+            line-height: 1.15;
+        }
+
+        .cargo-contato {
+            font-size: 6.3pt;
+            font-weight: 700;
+            color: var(--azul-confianca);
+            margin-bottom: 2.5mm;
+        }
+
+        .badge-whatsapp {
+            background-color: var(--verde-crescimento);
+            color: var(--branco);
+            font-size: 7pt;
+            font-weight: 700;
+            padding: 1.4mm 2.2mm;
+            border-radius: 1.5mm;
+            display: inline-flex;
+            align-items: center;
+            gap: 1.2mm;
+            width: 100%;
+            justify-content: center;
+            margin-bottom: 1.8mm;
+        }
+
+        .info-extra {
+            font-size: 6pt;
+            color: #475569;
+            line-height: 1.3;
+        }
+
+        .faixa-segmentos {
+            background-color: var(--azul-confianca);
+            color: var(--branco);
+            font-size: 6pt;
+            font-weight: 700;
+            text-align: center;
+            padding: 1.3mm 2mm;
+            border-radius: 1.2mm;
+            letter-spacing: 0.2px;
+            margin-top: 2mm;
+        }
+
+        /* ==========================================
+           CONFIGURAÇÃO PARA IMPRESSÃO / PDF
+           ========================================== */
+        @media print {
+            body {
+                background: none;
+                padding: 0;
+                gap: 10mm;
+            }
+
+            .aviso-impressao,
+            .rotulo-lado {
+                display: none !important;
+            }
+
+            .cartao {
+                box-shadow: none;
+                border-radius: 0;
+                page-break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="aviso-impressao">
+        <strong>Pré-visualização em Tamanho Real (90 x 50 mm)</strong><br>
+        Pressione <b>Ctrl + P</b> e ative <b>"Gráficos de segundo plano"</b> para salvar em PDF ou imprimir.
+    </div>
+
+    <!-- FRENTE -->
+    <div>
+        <div class="rotulo-lado">Frente (90 x 50 mm)</div>
+        <div class="cartao frente">
+            <div class="barra-topo-frente"></div>
+
+            <div class="logo-box">
+                <div class="logo-titulo">
+                    <span class="tec">Tec</span><span class="varejo">Varejo</span>
+                </div>
+                <div class="logo-subtitulo">Sistema de Gestão, PDV e Nota Fiscal</div>
+            </div>
+
+            <div class="rodape-frente">
+                Controle total da sua loja em um único sistema
+            </div>
+        </div>
+    </div>
+
+    <!-- VERSO -->
+    <div>
+        <div class="rotulo-lado">Verso (90 x 50 mm)</div>
+        <div class="cartao verso">
+            <div class="verso-conteudo">
+                <div class="col-beneficios">
+                    <h3>Tudo para sua loja:</h3>
+                    <ul class="lista-recursos">
+                        <li><i class="bi bi-check-circle-fill"></i> Frente de Caixa (PDV) Rápido</li>
+                        <li><i class="bi bi-check-circle-fill"></i> Emissão de NF-e e NFC-e</li>
+                        <li><i class="bi bi-check-circle-fill"></i> Estoque e Entrada via XML</li>
+                        <li><i class="bi bi-check-circle-fill"></i> Orçamentos e Comissões</li>
+                        <li><i class="bi bi-check-circle-fill"></i> Módulo Tintométrico</li>
+                    </ul>
+                </div>
+
+                <div class="divisor-vertical"></div>
+
+                <div class="col-contato">
+                    <div class="nome-contato">Diego Santana</div>
+                    <div class="cargo-contato">Consultor &amp; Desenvolvedor</div>
+
+                    <div class="badge-whatsapp">
+                        <i class="bi bi-whatsapp"></i> (11) 99999-9999
+                    </div>
+
+                    <div class="info-extra">
+                        Peça uma demonstração gratuita na sua loja!
+                    </div>
+                </div>
+            </div>
+
+            <div class="faixa-segmentos">
+                Lojas de Tintas • Depósitos • Roupas • Comércio em Geral
+            </div>
+        </div>
+    </div>
+
+</body>
+
+</html>

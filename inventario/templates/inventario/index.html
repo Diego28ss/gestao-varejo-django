@@ -133,7 +133,6 @@
             </div>
 
             <!-- Linha 2 de Atalhos -->
-            <!-- 🚀 mb-4 adicionado aqui para garantir espaçamento antes do gráfico -->
             <div class="row g-4 justify-content-center mb-4">
                 <div class="col-md-4">
                     <div class="card h-100 shadow-sm card-painel bg-white">
@@ -144,6 +143,7 @@
                     </div>
                 </div>
 
+                {% if status_modulo_tintometrico == 'ATIVO' %}
                 <div class="col-md-4">
                     <div class="card h-100 shadow-sm card-painel bg-white">
                         <a href="{% url 'painel_tintometrico' %}" class="card-body text-decoration-none d-flex flex-column justify-content-center align-items-center" target="_blank">
@@ -152,6 +152,16 @@
                         </a>
                     </div>
                 </div>
+                {% elif status_modulo_tintometrico == 'TRAVADO' %}
+                <div class="col-md-4">
+                    <div class="card h-100 shadow-sm card-painel bg-light" style="opacity: 0.85;">
+                        <a href="javascript:void(0)" onclick="abrirModalModuloTravado('Módulo Tintométrico')" class="card-body text-decoration-none d-flex flex-column justify-content-center align-items-center">
+                            <i class="bi bi-palette-fill" style="font-size: 3.5rem; color: #6c757d;"></i>
+                            <h6 class="mt-3 fw-bold text-secondary">Tintométrico 🔒</h6>
+                        </a>
+                    </div>
+                </div>
+                {% endif %}
 
                 <div class="col-md-4">
                     <div class="card h-100 shadow-sm card-painel bg-white">
@@ -163,7 +173,7 @@
                 </div>
             </div>
             
-            <!-- 🚀 GRÁFICO REPOSICIONADO PARA O FUNDO -->
+            <!-- GRÁFICO -->
             <div class="card shadow-sm border-0 mb-4 rounded">
                 <div class="card-header bg-white border-bottom fw-bold" style="color: #0D1B4C;">
                     <i class="bi bi-graph-up-arrow me-2 text-success"></i> Vendas Brutas (Últimos 7 Dias)

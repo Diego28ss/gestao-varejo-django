@@ -7,7 +7,6 @@
         <h5 class="mb-0">📦 Controle de Estoque</h5>
         <div>
             <a href="?limpar=true" class="btn btn-sm btn-outline-light me-2 fw-bold shadow-sm">🧹 Limpar Filtros</a>
-            <!-- 🚀 NOVO BOTÃO DA FASE 12 -->
             <a href="{% url 'tela_acerto_estoque' %}" class="btn btn-sm btn-warning text-dark me-2 fw-bold shadow-sm">
                 <i class="bi bi-upc-scan"></i> Acerto Rápido
             </a>
@@ -20,7 +19,7 @@
             <div class="d-flex w-100 m-0 p-0">
                 <div class="flex-grow-1 position-relative">
                     <input type="text" id="pesquisaPdv" class="form-control form-control-lg border-2 shadow-sm text-uppercase fw-bold" 
-                           placeholder="Digite Marca, Família ou Cor... (Dê ENTER para criar tags)" autocomplete="off">
+                           placeholder="Digite Nome, Código, Marca ou Família... (Dê ENTER para criar tags)" autocomplete="off">
                 </div>
             </div>
             <div id="containerTagsPdv" class="d-flex flex-wrap gap-2 mt-1" style="min-height: 5px;"></div>
@@ -125,8 +124,12 @@
                 <tr class="linha-produto">
                     <td class="text-start">
                         <strong style="color: #0D1B4C;" id="nome-prod-{{ p.id }}">{{ p.nome }}</strong><br>
-                        <small style="color: #888B8D;">
-                            Barras: {{ p.cod_barras|default:"---" }} | Int: {{ p.cod_interno|default:"---" }}
+                        <small style="color: #888B8D;" id="sub-prod-{{ p.id }}">
+                            Barras: {{ p.cod_barras|default:"---" }}
+                            {% if p.codigo_barras_gerado %}
+                                <span class="badge bg-info text-dark" style="font-size: 0.65rem;" title="Código interno gerado pelo sistema">Gerado</span>
+                            {% endif %}
+                            | Int: {{ p.cod_interno|default:"---" }}
                         </small>
                     </td>
 
@@ -169,6 +172,7 @@
                                 data-id="{{ p.id }}"
                                 data-nome="{{ p.nome }}"
                                 data-cod="{{ p.cod_barras|default:'' }}"
+                                data-cod_gerado="{% if p.codigo_barras_gerado %}true{% else %}false{% endif %}"
                                 data-cod_interno="{{ p.cod_interno|default:'' }}"
                                 data-cod_forn="{{ p.cod_forn|default:'' }}"
                                 data-custo="{{ p.preco_custo }}"
@@ -179,6 +183,7 @@
                                 data-status="{{ p.status }}"
                                 data-estoque="{{ p.estoque_atual }}"
                                 data-unidade="{{ p.unidade|default:'UN' }}"
+                                data-origem="{{ p.origem|default:'0' }}"
                                 data-ncm="{{ p.ncm|default:'' }}"
                                 data-cest="{{ p.cest|default:'' }}"
                                 data-csosn="{{ p.cst_csosn|default:'' }}"
@@ -190,9 +195,9 @@
                     </td>
                 </tr>
                 {% empty %}
-                <tr id="linhaVazia"><td colspan="8" class="py-5" style="color: #888B8D;">Nenhum produto cadastrado no estoque com esse filtro.</td></tr>
+                <tr id="linhaVazia"><td colspan="9" class="py-5" style="color: #888B8D;">Nenhum produto cadastrado no estoque com esse filtro.</td></tr>
                 {% endfor %}
-                <tr id="linhaNenhumResultado" style="display: none;"><td colspan="8" class="py-5 text-danger fw-bold">Nenhum produto atende aos filtros de palavras.</td></tr>
+                <tr id="linhaNenhumResultado" style="display: none;"><td colspan="9" class="py-5 text-danger fw-bold">Nenhum produto atende aos filtros de palavras.</td></tr>
             </tbody>
         </table>
     </div>
@@ -205,6 +210,7 @@
             {% csrf_token %}
             <input type="hidden" name="produto_id" id="formId">
             <input type="hidden" name="cod_forn" id="formCodFornHidden">
+            <input type="hidden" name="codigo_barras_gerado" id="formCodBarrasGeradoHidden" value="false">
 
             <div class="modal-header text-white" style="background-color: #0D1B4C; border-bottom: 3px solid #1565C0;">
                 <h5 class="modal-title fw-bold" id="modalTitulo">📦 Dados do Produto</h5>
@@ -213,18 +219,26 @@
 
             <div class="modal-body row g-3">
                 <div class="col-md-5">
-                    <label class="form-label fw-bold small" style="color: #888B8D;">Nome do Produto</label>
-                    <input type="text" name="nome" id="formNome" class="form-control fw-bold" required>
+                    <label class="form-label fw-bold small" style="color: #888B8D;">Nome do Produto *</label>
+                    <input type="text" name="nome" id="formNome" class="form-control fw-bold" placeholder="Ex: Roupa Exemplo G" required>
                 </div>
                 
                 <div class="col-md-3">
                     <label class="form-label fw-bold small" style="color: #888B8D;">Código de Barras</label>
-                    <input type="text" name="cod_barras" id="formCodBarras" class="form-control mb-1">
-                    <div class="form-check">
-                        <input class="form-check-input" type="checkbox" id="chkSemGtin" onchange="toggleSemGtin()" style="cursor: pointer;">
-                        <label class="form-check-label small fw-bold text-muted" for="chkSemGtin" style="cursor: pointer; font-size: 0.8rem;">
-                            Não possui (SEM GTIN)
-                        </label>
+                    <div class="input-group mb-1">
+                        <input type="text" name="cod_barras" id="formCodBarras" class="form-control" oninput="aoDigitarCodBarras()">
+                        <button class="btn btn-outline-primary fw-bold" type="button" id="btnGerarCodBarras" onclick="gerarCodigoBarrasSistema()" title="Gerar código de barras interno fixo">
+                            <i class="bi bi-upc"></i> Gerar
+                        </button>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div class="form-check mb-0">
+                            <input class="form-check-input" type="checkbox" id="chkSemGtin" onchange="toggleSemGtin()" style="cursor: pointer;">
+                            <label class="form-check-label small fw-bold text-muted" for="chkSemGtin" style="cursor: pointer; font-size: 0.78rem;">
+                                Não possui (SEM GTIN)
+                            </label>
+                        </div>
+                        <span id="badgeCodGerado" class="badge bg-info text-dark d-none" style="font-size: 0.68rem;">Cód. Sistema</span>
                     </div>
                 </div>
 
@@ -277,7 +291,7 @@
                         </div>
                         <div class="col-md-3">
                             <label class="form-label fw-bold small" style="color: #888B8D;">NCM *</label>
-                            <input type="text" name="ncm" id="formNcm" class="form-control border-primary mb-1" placeholder="Ex: 32091010" required>
+                            <input type="text" name="ncm" id="formNcm" class="form-control border-primary mb-1" placeholder="Ex: 61091000" required>
                             <div class="form-check">
                                 <input class="form-check-input border-secondary" type="checkbox" id="chkSemNcm" name="sem_ncm" style="cursor: pointer;">
                                 <label class="form-check-label text-danger fw-bold small" for="chkSemNcm" style="cursor: pointer; font-size: 0.75rem;">
@@ -325,6 +339,7 @@
                     </div>
                 </div>
 
+                {% if modulo_tintometrico_ativo %}
                 <div class="col-12 mt-3 pt-3 border-top">
                     <h6 class="fw-bold text-secondary mb-3"><i class="bi bi-cpu"></i> Integração com Máquina Tintométrica</h6>
                     
@@ -379,8 +394,8 @@
                         </div>
                     </div>
                 </div>
+                {% endif %}
 
-                <!-- 🚀 FASE 14: CAMPO ESTOQUE_ATUAL ESTÁ AGORA BLINDADO AQUI -->
                 <div class="col-md-6 pt-2 border-top">
                     <label class="form-label fw-bold text-primary" style="color: #0D1B4C;" title="O estoque é blindado. Use Acertos ou Entradas para alterar.">Estoque Atual 🔒</label>
                     <input type="number" name="estoque_atual" id="formEstoque" class="form-control fw-bold" style="background-color: #e9ecef; border: 1px dashed #6c757d; color: #495057; cursor: not-allowed;" readonly tabindex="-1" required title="Apenas o Sistema ou o Inventário podem modificar este campo">
@@ -468,6 +483,6 @@
 
     window.FILTROS_SALVOS = JSON.parse('{{ filtros_salvos|safe }}');
 </script>
-<script src="{% static 'js/estoque_produtos.js' %}?v=17"></script>
-<script src="{% static 'js/estoque.js' %}?v=22"></script>
+<script src="{% static 'js/estoque_produtos.js' %}?v=18"></script>
+<script src="{% static 'js/estoque.js' %}?v=23"></script>
 {% endblock %}

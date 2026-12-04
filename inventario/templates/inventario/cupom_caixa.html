@@ -4,13 +4,12 @@
     <meta charset="UTF-8">
     <title>Comprovante de Caixa</title>
     <style>
-        /* Estilos otimizados para impressora térmica Bobina */
         body { 
             font-family: 'Courier New', Courier, monospace; 
             font-size: 13px; 
             margin: 0; 
             padding: 10px; 
-            width: 300px; /* Largura padrão de bobina 80mm */
+            width: 300px;
             color: #000; 
         }
         .text-center { text-align: center; }
@@ -36,7 +35,7 @@
 </head>
 <body>
     <div class="text-center">
-        <h2 class="fw-bold" style="margin: 0;">JB TINTAS</h2>
+        <h2 class="fw-bold" style="margin: 0; text-transform: uppercase;">{{ loja.razao_social|default:"TECVAREJO" }}</h2>
         <p style="margin: 5px 0;">Controle Interno de Caixa</p>
     </div>
 
@@ -67,7 +66,6 @@
 
     <div class="linha"></div>
 
-    <!-- Variações de acordo com a operação -->
     {% if tipo_comprovante == 'Abertura' %}
         <div class="item-row">
             <span><strong>Fundo de Troco Inicial:</strong></span>
@@ -137,7 +135,6 @@
         Declaro ser verdadeira a operação<br>acima registrada em sistema.
     </p>
 
-    <!-- Áreas de Assinatura -->
     <div class="text-center assinatura">
         Assinatura do Operador<br>
         ({{ operador_nome|upper }})
@@ -150,7 +147,7 @@
 
     <div class="linha" style="margin-top: 25px;"></div>
     <div class="text-center" style="font-size: 10px;">
-        Software Gestão Varejo
+        TecVarejo | Gestão ERP
     </div>
 
     <script>
