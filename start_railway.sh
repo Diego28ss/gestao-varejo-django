@@ -4,11 +4,11 @@ set -o errexit
 TARGET_DB_DIR="${DB_DIR:-/data}"
 mkdir -p "$TARGET_DB_DIR"
 
-# Sobrescreve os bancos no volume persistente SOMENTE neste deploy inicial
+# Blindagem: copia apenas se o arquivo ainda não existir no volume persistente
 for db_file in jb_tintas.db banco_tintometrico.db banco_rh.db; do
-    if [ -f "dados/$db_file" ]; then
-        echo "Sobrescrevendo $TARGET_DB_DIR/$db_file com dados/$db_file..."
-        cp -f "dados/$db_file" "$TARGET_DB_DIR/$db_file"
+    if [ -f "dados/$db_file" ] && [ ! -f "$TARGET_DB_DIR/$db_file" ]; then
+        echo "Inicializando $TARGET_DB_DIR/$db_file a partir de dados/$db_file..."
+        cp "dados/$db_file" "$TARGET_DB_DIR/$db_file"
     fi
 done
 
