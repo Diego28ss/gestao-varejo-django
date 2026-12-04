@@ -1,20 +1,16 @@
 #!/usr/bin/env bash
-set -e
+set -o errexit
 
-mkdir -p /data
-mkdir -p /data/media
+TARGET_DB_DIR="${DB_DIR:-/data}"
+mkdir -p "$TARGET_DB_DIR"
 
-# Copia cada banco inicial APENAS se ainda não existir no Volume persistente /data
-for db in jb_tintas.db banco_tintometrico.db banco_rh.db; do
-  if [ ! -f "/data/$db" ] && [ -f "dados/$db" ]; then
-    echo "Inicializando $db no volume persistente /data..."
-    cp "dados/$db" "/data/$db"
-  fi
+# Sobrescreve os bancos no volume persistente SOMENTE neste deploy inicial
+for db_file in jb_tintas.db banco_tintometrico.db banco_rh.db; do
+    if [ -f "dados/$db_file" ]; then
+        echo "Sobrescrevendo $TARGET_DB_DIR/$db_file com dados/$db_file..."
+        cp -f "dados/$db_file" "$TARGET_DB_DIR/$db_file"
+    fi
 done
 
-python manage.py migrate --database=default --noinput
-python manage.py migrate --database=rh_db --noinput
-python manage.py migrate --database=tintometrico_db --noinput
-python manage.py collectstatic --noinput
-
-exec gunicorn jb_sistema.wsgi:application --bind 0.0.0.0:${PORT:-8000} --workers 2 --timeout 120
+python manage.py migrate --noinput
+gunicorn jb_sistema.wsgi:application --bind 0.0.0.0:${PORT:-8000}
