@@ -9,7 +9,10 @@ from .configuracoes import (
 from .pessoas import Clientes, Usuarios
 from .produtos import (
     SessaoEstoque, Marca, Familia, UnidadeMedida, Produtos, RupturaEstoque, 
-    InventarioSessao, InventarioItem, Kardex, AlertaPreco, AuditoriaEstoque,
+    InventarioSessao, InventarioItem,
+    InventarioGeralSessao, InventarioGeralItem, InventarioGeralLancamento,
+    get_inventario_geral_ativo,
+    Kardex, AlertaPreco, AuditoriaEstoque,
     HistoricoCodigoBarras
 )
 from .vendas import Vendas, DadosNF
