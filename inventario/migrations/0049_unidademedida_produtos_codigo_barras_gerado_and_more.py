@@ -4,6 +4,23 @@ from django.db import migrations, models
 import django.db.models.deletion
 
 
+def garantir_tabela_inventario_un(apps, schema_editor):
+    with schema_editor.connection.cursor() as cursor:
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS inventario_un (
+                id integer NOT NULL PRIMARY KEY AUTOINCREMENT,
+                nome varchar(20) NOT NULL UNIQUE,
+                criada_por_xml bool NOT NULL DEFAULT 0
+            );
+        """)
+        cursor.execute("PRAGMA table_info(inventario_un);")
+        colunas = [row[1] for row in cursor.fetchall()]
+        if 'criada_por_xml' not in colunas:
+            cursor.execute(
+                "ALTER TABLE inventario_un ADD COLUMN criada_por_xml bool NOT NULL DEFAULT 0;"
+            )
+
+
 class Migration(migrations.Migration):
 
     dependencies = [
@@ -27,9 +44,9 @@ class Migration(migrations.Migration):
                 ),
             ],
             database_operations=[
-                migrations.RunSQL(
-                    sql="ALTER TABLE inventario_un ADD COLUMN criada_por_xml bool NOT NULL DEFAULT 0;",
-                    reverse_sql="ALTER TABLE inventario_un DROP COLUMN criada_por_xml;",
+                migrations.RunPython(
+                    garantir_tabela_inventario_un,
+                    reverse_code=migrations.RunPython.noop,
                 ),
             ],
         ),
