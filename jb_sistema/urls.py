@@ -120,6 +120,17 @@ urlpatterns = [
     path('estoquepainel/inventario-sessao/relatorio/<int:sessao_id>/', estoque_inventario_views.tela_relatorio_inventario, name='tela_relatorio_inventario'),
     path('estoquepainel/inventario-sessao/pdf/<int:sessao_id>/', estoque_inventario_views.gerar_pdf_inventario, name='gerar_pdf_inventario'),
 
+    # 🚀 INVENTÁRIO GERAL (CONTAGEM CEGA MULTI-OPERADOR + SOBREPOSIÇÃO TOTAL)
+    path('estoquepainel/inventario-geral/', estoque_inventario_views.tela_inventario_geral, name='tela_inventario_geral'),
+    path('estoquepainel/inventario-geral/iniciar/', estoque_inventario_views.iniciar_novo_inventario_geral, name='iniciar_novo_inventario_geral'),
+    path('estoquepainel/inventario-geral/<int:sessao_id>/', estoque_inventario_views.tela_contagem_inventario_geral, name='tela_contagem_inventario_geral'),
+    path('estoquepainel/inventario-geral/relatorio/<int:sessao_id>/', estoque_inventario_views.tela_relatorio_inventario_geral, name='tela_relatorio_inventario_geral'),
+    path('api/inventario-geral/bipar/', estoque_inventario_views.api_bipar_inventario_geral, name='api_bipar_inventario_geral'),
+    path('api/inventario-geral/corrigir-lancamento/', estoque_inventario_views.api_corrigir_lancamento_geral, name='api_corrigir_lancamento_geral'),
+    path('api/inventario-geral/previa/<int:sessao_id>/', estoque_inventario_views.api_previa_inventario_geral, name='api_previa_inventario_geral'),
+    path('api/inventario-geral/finalizar/<int:sessao_id>/', estoque_inventario_views.api_finalizar_inventario_geral, name='api_finalizar_inventario_geral'),
+    path('api/inventario-geral/cancelar/<int:sessao_id>/', estoque_inventario_views.api_cancelar_inventario_geral, name='api_cancelar_inventario_geral'),
+
     # 🚀 FASE 4: COMPRAS, VMD E RUPTURAS
     path('estoquepainel/suprir-estoque/', estoque_compras_views.tela_suprir_estoque, name='tela_suprir_estoque'),
     path('estoquepainel/suprir-estoque/pdf/', estoque_compras_views.gerar_pdf_suprimentos, name='gerar_pdf_suprimentos'),

@@ -1,6 +1,8 @@
 from django.shortcuts import redirect
 from django.contrib import messages
+from django.http import JsonResponse
 from inventario.models.configuracoes import ConfiguracaoSistema
+from inventario.models.produtos import get_inventario_geral_ativo
 
 
 class ControleModulosMiddleware:
@@ -15,13 +17,69 @@ class ControleModulosMiddleware:
         '/devolucoes/',
     )
 
+    # Rotas bloqueadas automaticamente enquanto houver Inventário Geral EM_ANDAMENTO
+    ROTAS_BLOQUEADAS_INVENTARIO_GERAL = (
+        # Frente de Caixa (PDV) e Lobby de Caixas
+        '/pdv/',
+        '/painelpdv/',
+        '/api/salvar-venda/',
+        '/api/abrir-caixa/',
+        '/api/fechar-caixa/',
+        '/api/sangria-caixa/',
+        '/api/retomar-caixa/',
+        # Retaguarda de Pedidos
+        '/paineldepedidos/',
+        '/paineldepedidos_alias/',
+        '/gerarpedido/',
+        '/novopedido/',
+        '/api/pdv/',
+        '/api/pedidos/',
+        # Movimentações de Estoque, NFe, Devolução e Inventário Rotativo
+        '/estoquepainel/entrada-carga/',
+        '/estoquepainel/acerto-estoque/',
+        '/estoquepainel/inventario-sessao/',
+        '/api/importar-xml/',
+        '/api/efetivar-nfe/',
+        '/api/estornar-nfe/',
+        '/api/processar-acerto-estoque/',
+        '/api/fiscal/emitir-devolucao/',
+        '/api/inventario/',
+    )
+
     def __init__(self, get_response):
         self.get_response = get_response
 
     def __call__(self, request):
         path = request.path
 
-        # Ignora APIs internas e usuário DEV
+        # 1. Trava Global de Inventário Geral (aplica-se a TODOS os usuários da loja)
+        # Mantém rotas /api/inventario-geral/ e /estoquepainel/inventario-geral/ totalmente livres
+        if not path.startswith('/api/inventario-geral/') and not path.startswith('/estoquepainel/inventario-geral/'):
+            if any(path.startswith(r) for r in self.ROTAS_BLOQUEADAS_INVENTARIO_GERAL):
+                try:
+                    inv_geral = get_inventario_geral_ativo()
+                except Exception:
+                    inv_geral = None
+
+                if inv_geral:
+                    msg_bloqueio = (
+                        f"🔒 Operação bloqueada: o Inventário Geral #{inv_geral.id} está EM ANDAMENTO. "
+                        f"Vendas, pedidos e movimentações de estoque estão suspensos até a conclusão da contagem."
+                    )
+                    if path.startswith('/api/'):
+                        return JsonResponse({
+                            'sucesso': False,
+                            'status': 'erro',
+                            'erro': msg_bloqueio,
+                            'mensagem': msg_bloqueio,
+                            'bloqueio_inventario_geral': True,
+                            'inventario_geral_id': inv_geral.id,
+                        }, status=423)
+
+                    messages.error(request, msg_bloqueio)
+                    return redirect('painel_principal')
+
+        # 2. Controle de Módulos Contratados (ignora usuário DEV)
         if request.session.get('perfil_usuario') != 'DEV':
             eh_tinto = any(path.startswith(r) for r in self.ROTAS_TINTOMETRICO)
             eh_fiscal = any(path.startswith(r) for r in self.ROTAS_FISCAL)
