@@ -113,7 +113,7 @@ class RupturaEstoque(models.Model):
 
 
 # ==========================================
-# 🚀 NOVAS TABELAS: INVENTÁRIO POR SESSÃO
+# 🚀 NOVAS TABELAS: INVENTÁRIO POR SESSÃO (ROTATIVO)
 # ==========================================
 class InventarioSessao(models.Model):
     STATUS_CHOICES = [
@@ -167,6 +167,126 @@ class InventarioItem(models.Model):
         return f"{self.produto.nome} | Físico: {self.saldo_fisico} vs Sis: {self.saldo_sistema}"
 
 
+# ==========================================
+# 🚀 NOVAS TABELAS: INVENTÁRIO GERAL (BALANÇO DE LOJA FECHADA)
+# ==========================================
+class InventarioGeralSessao(models.Model):
+    STATUS_CHOICES = [
+        ('EM_ANDAMENTO', 'Em Andamento (Vendas Bloqueadas)'),
+        ('FINALIZADO', 'Finalizado (Estoque Atualizado)'),
+        ('CANCELADO', 'Cancelado'),
+    ]
+
+    data_inicio = models.DateTimeField(auto_now_add=True)
+    data_finalizacao = models.DateTimeField(null=True, blank=True)
+
+    iniciado_por = models.ForeignKey(
+        'Usuarios',
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="inventarios_gerais_iniciados"
+    )
+    finalizado_por = models.ForeignKey(
+        'Usuarios',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="inventarios_gerais_finalizados"
+    )
+
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='EM_ANDAMENTO')
+    observacao = models.CharField(max_length=255, blank=True, null=True)
+    zerar_nao_bipados = models.BooleanField(
+        default=True,
+        help_text="Se True, produtos ativos não bipados têm o estoque zerado na finalização"
+    )
+
+    # Resumo consolidado salvo no fechamento
+    total_produtos_bipados = models.IntegerField(default=0)
+    total_pecas_contadas = models.IntegerField(default=0)
+    total_itens_zerados = models.IntegerField(default=0)
+    valor_sobra = models.DecimalField(max_digits=12, decimal_places=2, default=0.00)
+    valor_perda = models.DecimalField(max_digits=12, decimal_places=2, default=0.00)
+
+    class Meta:
+        ordering = ['-data_inicio']
+
+    def __str__(self):
+        return f"Inventário Geral #{self.id} ({self.get_status_display()})"
+
+
+class InventarioGeralItem(models.Model):
+    sessao = models.ForeignKey(
+        InventarioGeralSessao,
+        on_delete=models.CASCADE,
+        related_name="itens"
+    )
+    produto = models.ForeignKey(Produtos, on_delete=models.CASCADE)
+
+    # Quantidade acumulada somada por todos os operadores nesta sessão
+    qtd_contada = models.IntegerField(default=0)
+
+    # Snapshot preenchido no momento da finalização para auditoria e relatório
+    estoque_anterior = models.IntegerField(default=0)
+    ultima_atualizacao = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ('sessao', 'produto')
+        ordering = ['-ultima_atualizacao']
+
+    @property
+    def divergencia(self):
+        return self.qtd_contada - self.estoque_anterior
+
+    def __str__(self):
+        return f"[Geral #{self.sessao_id}] {self.produto.nome}: {self.qtd_contada} UN"
+
+
+class InventarioGeralLancamento(models.Model):
+    ORIGEM_BIPAGEM_CHOICES = [
+        ('COD_BARRAS', 'Código de Barras'),
+        ('COD_INTERNO', 'Código Interno'),
+        ('MANUAL', 'Busca / Manual'),
+        ('AJUSTE', 'Ajuste / Correção'),
+    ]
+
+    sessao = models.ForeignKey(
+        InventarioGeralSessao,
+        on_delete=models.CASCADE,
+        related_name="lancamentos"
+    )
+    item = models.ForeignKey(
+        InventarioGeralItem,
+        on_delete=models.CASCADE,
+        related_name="lancamentos"
+    )
+    produto = models.ForeignKey(Produtos, on_delete=models.CASCADE)
+    operador = models.ForeignKey(
+        'Usuarios',
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="bipagens_inventario_geral"
+    )
+    quantidade = models.IntegerField(help_text="Quantidade somada (positiva) ou estornada (negativa)")
+    origem = models.CharField(max_length=20, choices=ORIGEM_BIPAGEM_CHOICES, default='COD_BARRAS')
+    data_hora = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-data_hora']
+
+    def __str__(self):
+        op = self.operador.login if self.operador else "Sistema"
+        return f"{op}: {self.quantidade:+d}x {self.produto.nome}"
+
+
+def get_inventario_geral_ativo():
+    """
+    Retorna a sessão de Inventário Geral atualmente EM_ANDAMENTO (ou None).
+    Usada para bloquear vendas, pedidos e movimentações paralelas de estoque.
+    """
+    return InventarioGeralSessao.objects.filter(status='EM_ANDAMENTO').select_related('iniciado_por').first()
+
+
 class Kardex(models.Model):
     data_movimento = models.DateTimeField(auto_now_add=True)
     tipo_movimento = models.CharField(max_length=20)
@@ -218,6 +338,7 @@ class AuditoriaEstoque(models.Model):
     TIPO_CHOICES = [
         ('ACERTO_MANUAL', 'Acerto Manual Livre'),
         ('BIPAGEM_ACERTO', 'Bipagem de Acerto'),
+        ('INVENTARIO_GERAL', 'Inventário Geral (Balanço)'),
         ('CANCELAMENTO_NFE', 'Cancelamento de NFe'),
         ('ESTORNO_VENDA', 'Estorno de Venda/Pedido'),
         ('ENTRADA_NOTA', 'Entrada de NFe'),
