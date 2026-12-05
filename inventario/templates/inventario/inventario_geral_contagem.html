@@ -1,0 +1,464 @@
+{% extends 'inventario/base.html' %}
+{% load tz %}
+{% block content %}
+<div class="container-fluid px-3 px-md-4 mt-3">
+    <!-- Barra de Status Fixa -->
+    <div class="alert alert-danger d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 shadow-sm mb-3">
+        <div>
+            <span class="badge bg-dark me-2">CONTAGEM CEGA ATIVA</span>
+            <strong>Inventário Geral #{{ sessao.id }}</strong> — Loja bloqueada para vendas e movimentações.
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{% url 'tela_inventario_geral' %}" class="btn btn-sm btn-outline-dark">Voltar</a>
+            {% if pode_gerenciar %}
+            <button type="button" class="btn btn-sm btn-outline-danger" onclick="cancelarInventarioGeral()">
+                <i class="bi bi-x-circle me-1"></i>Cancelar sem Alterar Estoque
+            </button>
+            <button type="button" class="btn btn-sm btn-success fw-bold" onclick="abrirModalPrevia()">
+                <i class="bi bi-check2-all me-1"></i>Revisar Divergências e Concluir
+            </button>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Cards de Progresso Cego -->
+    <div class="row g-2 mb-3">
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm text-center p-2">
+                <small class="text-muted">SKUs Distintos Bipados</small>
+                <h3 class="fw-bold mb-0 text-primary" id="kpi-skus">{{ total_skus }}</h3>
+            </div>
+        </div>
+        <div class="col-6 col-md-3">
+            <div class="card border-0 shadow-sm text-center p-2">
+                <small class="text-muted">Total de Peças/Unidades</small>
+                <h3 class="fw-bold mb-0 text-success" id="kpi-pecas">{{ total_pecas }}</h3>
+            </div>
+        </div>
+        <div class="col-12 col-md-6">
+            <div class="card border-0 shadow-sm p-2 d-flex flex-column justify-content-center h-100">
+                <small class="text-muted">Última Bipagem Registrada</small>
+                <div class="fw-bold text-dark text-truncate" id="ultimo-bip-banner">
+                    {% with ultimo=ultimos_lancamentos.0 %}
+                        {% if ultimo %}
+                            +{{ ultimo.quantidade }} {{ ultimo.produto.nome }} ({{ ultimo.operador.login|upper|default:"SISTEMA" }} às {% localtime on %}{{ ultimo.data_hora|date:"H:i:s" }}{% endlocaltime %})
+                        {% else %}
+                            Aguardando leitura de código...
+                        {% endif %}
+                    {% endwith %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <!-- Coluna Esquerda: Leitor Rápido Mobile/USB + Feed -->
+        <div class="col-lg-5">
+            <div class="card shadow-sm border-0 mb-3">
+                <div class="card-header bg-primary text-white fw-bold d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-upc-scan me-2"></i>Bipagem Rápida (Operador: {{ request.session.usuario_logado|upper }})</span>
+                    <span class="badge bg-light text-primary" id="badge-status-leitor">
+                        <i class="bi bi-lock-fill me-1"></i>Leitor Travado no Campo
+                    </span>
+                </div>
+                <div class="card-body">
+                    <div class="mb-2">
+                        <label class="form-label small fw-bold mb-1">Código de Barras ou Código Interno (1 bip = +1 unidade)</label>
+                        <div class="input-group input-group-lg">
+                            <input type="text" id="input-codigo" class="form-control fw-bold border-primary" placeholder="Bipe ou digite o código e dê Enter..." autofocus autocomplete="off">
+                            <button type="button" class="btn btn-primary fw-bold px-4" onclick="enviarBipagem()">
+                                <i class="bi bi-plus-lg"></i> Contar +1
+                            </button>
+                        </div>
+                        <small class="text-muted">
+                            <i class="bi bi-shield-check text-success me-1"></i>Proteção ativa: qualquer leitura do leitor vai direto para este campo mesmo se você clicar fora.
+                        </small>
+                    </div>
+                    <div id="feedback-bip" class="mt-2"></div>
+                </div>
+            </div>
+
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-activity me-1 text-primary"></i>Últimas Bipagens (Tempo Real)</span>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="location.reload()">
+                        <i class="bi bi-arrow-clockwise"></i> Atualizar
+                    </button>
+                </div>
+                <div class="list-group list-group-flush" id="lista-lancamentos" style="max-height: 360px; overflow-y: auto;">
+                    {% for l in ultimos_lancamentos %}
+                    <div class="list-group-item d-flex justify-content-between align-items-center py-2">
+                        <div class="me-2 text-truncate">
+                            <div class="fw-semibold text-truncate">{{ l.produto.nome }}</div>
+                            <small class="text-muted">
+                                {% localtime on %}{{ l.data_hora|date:"H:i:s" }}{% endlocaltime %} • <strong>{{ l.operador.login|upper|default:"SISTEMA" }}</strong> ({{ l.get_origem_display }})
+                            </small>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="badge bg-primary rounded-pill fs-6">+{{ l.quantidade }}</span>
+                            <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" title="Estornar este lançamento"
+                                    onclick="estornarLancamento({{ l.id }}, '{{ l.produto.nome|escapejs }}')">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="list-group-item text-center text-muted py-3" id="empty-lancamentos">
+                        Nenhuma bipagem registrada ainda.
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Coluna Direita: Consolidado por Produto -->
+        <div class="col-lg-7">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white fw-bold d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2">
+                    <span><i class="bi bi-list-check me-1 text-success"></i>Produtos Contados (Consolidado da Equipe)</span>
+                    <input type="text" id="filtro-tabela" class="form-control form-control-sm w-auto" placeholder="Filtrar produto contado..." onkeyup="filtrarTabela()">
+                </div>
+                <div class="table-responsive" style="max-height: 560px; overflow-y: auto;">
+                    <table class="table table-hover align-middle mb-0" id="tabela-consolidado">
+                        <thead class="table-light sticky-top">
+                            <tr>
+                                <th>Cód.</th>
+                                <th>Produto</th>
+                                <th>UN</th>
+                                <th class="text-center">Total Contado</th>
+                                <th>Último Operador</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-consolidado">
+                            {% for item in itens_consolidados %}
+                            <tr id="row-prod-{{ item.produto.id }}">
+                                <td><small class="text-muted">{{ item.produto.cod_interno }}</small></td>
+                                <td class="fw-semibold">{{ item.produto.nome }}</td>
+                                <td>{{ item.produto.unidade }}</td>
+                                <td class="text-center">
+                                    <span class="badge bg-success fs-6" id="qtd-prod-{{ item.produto.id }}">{{ item.qtd_contada }}</span>
+                                </td>
+                                <td><small>{{ item.ultimo_operador_nome }}</small></td>
+                            </tr>
+                            {% empty %}
+                            <tr id="empty-consolidado">
+                                <td colspan="5" class="text-center text-muted py-4">Comece a bipar os produtos para preencher a contagem.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal de Revisão de Divergências e Aprovação Final -->
+<div class="modal fade" id="modalPreviaGeral" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header bg-dark text-white">
+                <h5 class="modal-title fw-bold">
+                    <i class="bi bi-shield-check me-2 text-warning"></i>Revisão Final de Divergências — Inventário Geral #{{ sessao.id }}
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="conteudo-previa">
+                <div class="text-center py-5">
+                    <div class="spinner-border text-primary"></div>
+                    <p class="mt-2">Calculando divergências contra o saldo do sistema...</p>
+                </div>
+            </div>
+            <div class="modal-footer justify-content-between">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Voltar à Contagem</button>
+                <button type="button" class="btn btn-danger btn-lg fw-bold" id="btn-confirmar-sobreposicao" onclick="confirmarSobreposicaoFinal()">
+                    <i class="bi bi-check-circle-fill me-2"></i>Sobrepor Estoque e Liberar Loja
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const SESSAO_ID = {{ sessao.id }};
+const CSRF_TOKEN = '{{ csrf_token }}';
+const inputCod = document.getElementById('input-codigo');
+
+function modalAberto() {
+    const modalEl = document.getElementById('modalPreviaGeral');
+    return modalEl && modalEl.classList.contains('show');
+}
+
+function focarCampoBipagem() {
+    if (!inputCod || inputCod.disabled || modalAberto()) return;
+    if (document.activeElement !== inputCod) {
+        inputCod.focus();
+    }
+}
+
+// 1. Foca ao carregar a página e ao voltar para a aba/janela
+window.addEventListener('load', focarCampoBipagem);
+window.addEventListener('focus', focarCampoBipagem);
+
+// 2. Se o usuário clicar fora (exceto no filtro da tabela ou botões/links), devolve o foco ao campo
+document.addEventListener('click', function(e) {
+    if (modalAberto()) return;
+    const alvo = e.target;
+    if (alvo.id === 'filtro-tabela' || alvo.closest('button') || alvo.closest('a')) {
+        return;
+    }
+    setTimeout(focarCampoBipagem, 10);
+});
+
+// 3. Trava Global de Leitor USB: se o usuário bipar sem o cursor estar no campo,
+// captura o caractere imediatamente, foca o campo e insere o dígito sem perder nada!
+document.addEventListener('keydown', function(e) {
+    if (modalAberto() || inputCod.disabled) return;
+
+    const ativo = document.activeElement;
+    // Se já está no campo de código ou digitando intencionalmente no filtro da tabela, não interfere
+    if (ativo === inputCod || (ativo && ativo.id === 'filtro-tabela')) {
+        return;
+    }
+
+    // Ignora atalhos com Ctrl, Alt ou Meta
+    if (e.ctrlKey || e.altKey || e.metaKey) return;
+
+    // Se for caractere imprimível (números/letras do leitor de código de barras)
+    if (e.key && e.key.length === 1) {
+        e.preventDefault();
+        inputCod.focus();
+        inputCod.value += e.key;
+    } else if (e.key === 'Enter' && inputCod.value.trim().length > 0) {
+        e.preventDefault();
+        inputCod.focus();
+        enviarBipagem();
+    }
+});
+
+inputCod.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        enviarBipagem();
+    }
+});
+
+async function enviarBipagem() {
+    const codigo = inputCod.value.trim();
+
+    if (!codigo) {
+        focarCampoBipagem();
+        return;
+    }
+
+    inputCod.disabled = true;
+    try {
+        const resp = await fetch("{% url 'api_bipar_inventario_geral' %}", {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF_TOKEN },
+            body: JSON.stringify({ sessao_id: SESSAO_ID, codigo, quantidade: 1 })
+        });
+        const data = await resp.json();
+
+        if (!data.sucesso) {
+            document.getElementById('feedback-bip').innerHTML =
+                `<div class="alert alert-danger py-2 mb-0 fw-semibold"><i class="bi bi-exclamation-circle me-1"></i>${data.mensagem}</div>`;
+            inputCod.disabled = false;
+            inputCod.focus();
+            inputCod.select();
+            return;
+        }
+
+        document.getElementById('feedback-bip').innerHTML =
+            `<div class="alert alert-success py-2 mb-0 fw-semibold"><i class="bi bi-check-circle me-1"></i>+1x <strong>${data.produto_nome}</strong> (Total contado: ${data.total_consolidado})</div>`;
+        document.getElementById('ultimo-bip-banner').textContent =
+            `+1 ${data.produto_nome} (${data.operador_nome} às ${data.criado_em})`;
+
+        const kpiPecas = document.getElementById('kpi-pecas');
+        kpiPecas.textContent = parseInt(kpiPecas.textContent || '0', 10) + 1;
+
+        const emptyRow = document.getElementById('empty-consolidado');
+        if (emptyRow) emptyRow.remove();
+
+        const badgeQtd = document.getElementById(`qtd-prod-${data.produto_id}`);
+        if (badgeQtd) {
+            badgeQtd.textContent = data.total_consolidado;
+        } else {
+            const kpiSkus = document.getElementById('kpi-skus');
+            kpiSkus.textContent = parseInt(kpiSkus.textContent || '0', 10) + 1;
+            const tbody = document.getElementById('tbody-consolidado');
+            tbody.insertAdjacentHTML('afterbegin', `
+                <tr id="row-prod-${data.produto_id}">
+                    <td><small class="text-muted">${data.cod_interno}</small></td>
+                    <td class="fw-semibold">${data.produto_nome}</td>
+                    <td>${data.unidade}</td>
+                    <td class="text-center"><span class="badge bg-success fs-6" id="qtd-prod-${data.produto_id}">${data.total_consolidado}</span></td>
+                    <td><small>${data.operador_nome}</small></td>
+                </tr>
+            `);
+        }
+
+        const emptyLanc = document.getElementById('empty-lancamentos');
+        if (emptyLanc) emptyLanc.remove();
+        document.getElementById('lista-lancamentos').insertAdjacentHTML('afterbegin', `
+            <div class="list-group-item d-flex justify-content-between align-items-center py-2">
+                <div class="me-2 text-truncate">
+                    <div class="fw-semibold text-truncate">${data.produto_nome}</div>
+                    <small class="text-muted">${data.criado_em} • <strong>${data.operador_nome}</strong> (${codigo})</small>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge bg-primary rounded-pill fs-6">+1</span>
+                    <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2"
+                            onclick="estornarLancamento(${data.lancamento_id}, '${data.produto_nome.replace(/'/g, "\\'")}')">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </div>
+            </div>
+        `);
+
+        inputCod.value = '';
+    } catch (err) {
+        alert('Erro de comunicação ao registrar bipagem.');
+    } finally {
+        inputCod.disabled = false;
+        inputCod.focus();
+    }
+}
+
+async function estornarLancamento(lancamentoId, nomeProduto) {
+    if (!confirm(`Deseja estornar este lançamento de "${nomeProduto}"?`)) {
+        focarCampoBipagem();
+        return;
+    }
+    const resp = await fetch("{% url 'api_corrigir_lancamento_geral' %}", {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF_TOKEN },
+        body: JSON.stringify({ lancamento_id: lancamentoId, nova_quantidade: 0 })
+    });
+    const data = await resp.json();
+    if (data.sucesso) {
+        location.reload();
+    } else {
+        alert(data.mensagem || 'Erro ao estornar.');
+        focarCampoBipagem();
+    }
+}
+
+function filtrarTabela() {
+    const termo = document.getElementById('filtro-tabela').value.toLowerCase();
+    document.querySelectorAll('#tbody-consolidado tr').forEach(tr => {
+        tr.style.display = tr.textContent.toLowerCase().includes(termo) ? '' : 'none';
+    });
+}
+
+async function abrirModalPrevia() {
+    const modal = new bootstrap.Modal(document.getElementById('modalPreviaGeral'));
+    modal.show();
+    const box = document.getElementById('conteudo-previa');
+    box.innerHTML = '<div class="text-center py-5"><div class="spinner-border text-primary"></div><p class="mt-2">Calculando divergências...</p></div>';
+
+    const resp = await fetch(`/api/inventario-geral/previa/${SESSAO_ID}/`);
+    const data = await resp.json();
+    if (!data.sucesso) {
+        box.innerHTML = `<div class="alert alert-danger">${data.mensagem}</div>`;
+        return;
+    }
+
+    const r = data.resumo;
+    const divergentes = data.itens.filter(i => i.diferenca !== 0);
+
+    let linhas = divergentes.map(it => {
+        const badge = it.status_item === 'NAO_CONTADO_ZERAR'
+            ? '<span class="badge bg-dark">NÃO BIPADO (SERÁ ZERADO)</span>'
+            : (it.diferenca > 0 ? '<span class="badge bg-success">SOBRA (+)</span>' : '<span class="badge bg-danger">PERDA (-)</span>');
+        return `
+            <tr>
+                <td><small>${it.cod_interno}</small></td>
+                <td class="fw-semibold">${it.nome}</td>
+                <td class="text-center">${it.saldo_sistema}</td>
+                <td class="text-center fw-bold">${it.saldo_fisico}</td>
+                <td class="text-center fw-bold ${it.diferenca > 0 ? 'text-success' : 'text-danger'}">${it.diferenca > 0 ? '+' : ''}${it.diferenca}</td>
+                <td class="text-end">R$ ${it.valor_diferenca.toFixed(2)}</td>
+                <td class="text-center">${badge}</td>
+            </tr>
+        `;
+    }).join('');
+
+    if (!linhas) {
+        linhas = '<tr><td colspan="7" class="text-center text-success py-3 fw-bold">Nenhuma divergência encontrada! O físico bateu 100% com o sistema.</td></tr>';
+    }
+
+    box.innerHTML = `
+        <div class="row g-2 mb-3 text-center">
+            <div class="col-md-3"><div class="p-2 border rounded bg-light"><small>SKUs Bipados</small><h5 class="fw-bold mb-0">${r.total_skus_bipados}</h5></div></div>
+            <div class="col-md-3"><div class="p-2 border rounded bg-light"><small>Não Bipados (Zerar)</small><h5 class="fw-bold text-warning mb-0">${r.qtd_zerados}</h5></div></div>
+            <div class="col-md-3"><div class="p-2 border rounded bg-light"><small>Total Sobras</small><h5 class="fw-bold text-success mb-0">R$ ${r.valor_sobra.toFixed(2)}</h5></div></div>
+            <div class="col-md-3"><div class="p-2 border rounded bg-light"><small>Total Perdas</small><h5 class="fw-bold text-danger mb-0">R$ ${r.valor_perda.toFixed(2)}</h5></div></div>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm table-bordered align-middle">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Cód.</th>
+                        <th>Produto</th>
+                        <th class="text-center">Sistema</th>
+                        <th class="text-center">Físico</th>
+                        <th class="text-center">Diferença</th>
+                        <th class="text-end">Impacto (R$)</th>
+                        <th class="text-center">Situação</th>
+                    </tr>
+                </thead>
+                <tbody>${linhas}</tbody>
+            </table>
+        </div>
+    `;
+}
+
+// Devolve o foco ao campo de bipagem se o modal for fechado sem finalizar
+document.getElementById('modalPreviaGeral').addEventListener('hidden.bs.modal', focarCampoBipagem);
+
+async function confirmarSobreposicaoFinal() {
+    if (!confirm('ATENÇÃO FINAL: O estoque de TODOS os produtos ativos será substituído pela contagem física (produtos não bipados serão ZERADOS) e o PDV será liberado. Confirma?')) {
+        return;
+    }
+    const btn = document.getElementById('btn-confirmar-sobreposicao');
+    btn.disabled = true;
+    btn.textContent = 'Processando sobreposição...';
+
+    const resp = await fetch(`/api/inventario-geral/finalizar/${SESSAO_ID}/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF_TOKEN }
+    });
+    const data = await resp.json();
+    if (data.sucesso) {
+        alert(data.mensagem);
+        window.location.href = data.url;
+    } else {
+        alert(data.mensagem || 'Erro ao finalizar inventário.');
+        btn.disabled = false;
+    }
+}
+
+async function cancelarInventarioGeral() {
+    const motivo = prompt('Informe o motivo do cancelamento (nenhum estoque será alterado):');
+    if (motivo === null) {
+        focarCampoBipagem();
+        return;
+    }
+
+    const resp = await fetch(`/api/inventario-geral/cancelar/${SESSAO_ID}/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': CSRF_TOKEN },
+        body: JSON.stringify({ motivo })
+    });
+    const data = await resp.json();
+    if (data.sucesso) {
+        alert(data.mensagem);
+        window.location.href = data.url;
+    } else {
+        alert(data.mensagem || 'Erro ao cancelar.');
+        focarCampoBipagem();
+    }
+}
+</script>
+{% endblock %}
