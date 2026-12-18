@@ -42,7 +42,8 @@
             
             <div class="col-md-4 position-relative">
                 <label class="form-label small fw-bold text-muted mb-1">Cor (Busca)</label>
-                <input type="text" id="inputBuscaCor" name="cor" class="form-control" placeholder="Digite o nome ou código da cor..." value="" autocomplete="off" onkeyup="buscarCoresAoDigitar(this.value)" required>
+                <input type="text" id="inputBuscaCor" name="cor" class="form-control" placeholder="Digite o nome ou código da cor..." value="{{ filtros.cor|default:'' }}" autocomplete="off" onkeyup="buscarCoresAoDigitar(this.value)" required>
+                <input type="hidden" id="inputCodigoCor" name="codigo" value="{{ filtros.codigo|default:'' }}">
                 <div id="resultadosBuscaCor" class="list-group shadow-lg position-absolute w-100 mt-1" style="z-index: 1000; display: none; max-height: 250px; overflow-y: auto;"></div>
             </div>
             
@@ -51,7 +52,7 @@
                 <select name="linha" class="form-select" required>
                     <option value="" selected>-- Selecione --</option>
                     {% for l in linhas %}
-                        <option value="{{ l.id }}">{{ l.nome }}</option>
+                        <option value="{{ l.id }}" {% if filtros.linha == l.id|stringformat:'s' %}selected{% endif %}>{{ l.nome }}</option>
                     {% endfor %}
                 </select>
             </div>
@@ -61,7 +62,7 @@
                 <select id="selectEmbalagem" name="embalagem" class="form-select" required>
                     <option value="" selected>-- Selecione --</option>
                     {% for e in embalagens %}
-                        <option value="{{ e.id }}">{{ e.tamanho }}</option>
+                        <option value="{{ e.id }}" {% if filtros.embalagem == e.id|stringformat:'s' %}selected{% endif %}>{{ e.tamanho }}</option>
                     {% endfor %}
                 </select>
             </div>
@@ -267,5 +268,6 @@
         urlPdv: "{% url 'tela_pdv' %}"
     };
 </script>
-<script src="{% static 'js/tintometrico.js' %}?v=3"></script>
+<script src="{% static 'js/tintometrico.js' %}?v=4"></script>
 {% endblock %}
+

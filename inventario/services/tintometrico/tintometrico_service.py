@@ -73,7 +73,7 @@ def obter_linhas_e_embalagens():
 # CÁLCULOS QUÍMICOS E FINANCEIROS
 # ==========================================
 
-def calcular_formula(cor_busca, linha_id, embalagem_id):
+def calcular_formula(cor_busca, linha_id, embalagem_id, codigo_cor=''):
     """Calcula a base, corantes e valores escalando a partir da fórmula de 800ml (DNA)"""
     
     resultado = {
@@ -109,29 +109,45 @@ def calcular_formula(cor_busca, linha_id, embalagem_id):
         multiplicador = volume_desejado / 0.8
         resultado['multiplicador_usado'] = multiplicador
 
-        termo_limpo = cor_busca.strip()
-        
-        cursor.execute("""
-            SELECT TRIM(nome_busca), TRIM(codigo_tecnico),
-                CASE 
-                    WHEN TRIM(nome_busca) LIKE %s THEN 1
-                    WHEN TRIM(nome_busca) LIKE %s THEN 2
-                    ELSE 3
-                END as prioridade
-            FROM cores 
-            WHERE nome_busca LIKE %s OR codigo_tecnico LIKE %s 
-            ORDER BY prioridade ASC, nome_busca ASC
-            LIMIT 1
-        """, [
-            termo_limpo,           
-            f"{termo_limpo}%",     
-            f"%{termo_limpo}%",    
-            f"%{termo_limpo}%"     
-        ])
-        
-        cor = cursor.fetchone()
+        codigo_limpo = (codigo_cor or '').strip()
+        termo_limpo = (cor_busca or '').strip()
+        cor = None
+
+        # 1. PRIORIDADE MÁXIMA: Busca EXATA pelo código técnico (ex: RM825)
+        if codigo_limpo:
+            cursor.execute("""
+                SELECT TRIM(nome_busca), TRIM(codigo_tecnico)
+                FROM cores
+                WHERE UPPER(TRIM(codigo_tecnico)) = UPPER(TRIM(%s))
+                LIMIT 1
+            """, [codigo_limpo])
+            cor = cursor.fetchone()
+
+        # 2. Fallback: se não veio código oculto, prioriza código exato e depois nome exato
+        if not cor and termo_limpo:
+            cursor.execute("""
+                SELECT TRIM(nome_busca), TRIM(codigo_tecnico),
+                    CASE 
+                        WHEN UPPER(TRIM(codigo_tecnico)) = UPPER(TRIM(%s)) THEN 0
+                        WHEN UPPER(TRIM(nome_busca)) = UPPER(TRIM(%s)) THEN 1
+                        WHEN TRIM(nome_busca) LIKE %s THEN 2
+                        ELSE 3
+                    END as prioridade
+                FROM cores 
+                WHERE nome_busca LIKE %s OR codigo_tecnico LIKE %s 
+                ORDER BY prioridade ASC, nome_busca ASC, codigo_tecnico ASC
+                LIMIT 1
+            """, [
+                termo_limpo,
+                termo_limpo,
+                f"{termo_limpo}%",
+                f"%{termo_limpo}%",
+                f"%{termo_limpo}%"
+            ])
+            cor = cursor.fetchone()
+
         if not cor:
-            resultado['erro'] = f"Cor '{cor_busca}' não foi encontrada no catálogo."
+            resultado['erro'] = f"Cor '{cor_busca or codigo_cor}' não foi encontrada no catálogo."
             return resultado
         
         nome_encontrado = cor[0]
@@ -140,13 +156,22 @@ def calcular_formula(cor_busca, linha_id, embalagem_id):
         resultado['cor_encontrada'] = nome_encontrado
         resultado['codigo_tecnico'] = codigo_tecnico  
         
+        # Busca primeiro pelo codigo_cor = codigo_tecnico EXATO; só depois tenta pelo nome
         cursor.execute("""
             SELECT id_base, dosagem FROM formulas 
-            WHERE (UPPER(TRIM(codigo_cor)) = UPPER(TRIM(%s)) OR UPPER(TRIM(codigo_cor)) = UPPER(TRIM(%s))) 
+            WHERE UPPER(TRIM(codigo_cor)) = UPPER(TRIM(%s))
             AND id_linha = %s AND id_emb = 1 LIMIT 1
-        """, [codigo_tecnico, nome_encontrado, linha_id])
-        
+        """, [codigo_tecnico, linha_id])
         formula = cursor.fetchone()
+
+        if not formula:
+            cursor.execute("""
+                SELECT id_base, dosagem FROM formulas 
+                WHERE UPPER(TRIM(codigo_cor)) = UPPER(TRIM(%s))
+                AND id_linha = %s AND id_emb = 1 LIMIT 1
+            """, [nome_encontrado, linha_id])
+            formula = cursor.fetchone()
+
         if not formula:
             resultado['erro'] = "Fórmula base de referência (DNA 800ml) não encontrada para gerar proporção."
             return resultado
@@ -364,3 +389,4 @@ def executar_pesquisa_cores(query, offset):
                     
     todas_cores = list(resultados_dict.values())
     return todas_cores[:25], len(todas_cores) > 25
+

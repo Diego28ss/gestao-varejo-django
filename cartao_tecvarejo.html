@@ -78,24 +78,46 @@
             justify-content: space-between;
             align-items: center;
             text-align: center;
-            padding: 0 6mm 4.5mm 6mm;
+            padding: 0 5.5mm 4.2mm 5.5mm;
         }
 
         .barra-topo-frente {
-            width: 100%;
+            width: calc(100% + 11mm);
             height: 1.8mm;
             background: linear-gradient(90deg, var(--azul-confianca), var(--turquesa-automacao));
         }
 
         .logo-box {
-            margin-top: 2mm;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            margin-top: 1.5mm;
+        }
+
+        .logo-marca-linha {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 2.8mm;
+        }
+
+        .logo-icone {
+            width: 12.5mm;
+            height: 12.5mm;
+            border-radius: 2.4mm;
+            object-fit: cover;
+            border: 0.45mm solid var(--turquesa-automacao);
+            background-color: var(--branco);
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+            flex-shrink: 0;
         }
 
         .logo-titulo {
-            font-size: 24pt;
+            font-size: 22pt;
             font-weight: 800;
             letter-spacing: -0.5px;
-            line-height: 1.1;
+            line-height: 1;
         }
 
         .logo-titulo .tec {
@@ -107,11 +129,11 @@
         }
 
         .logo-subtitulo {
-            font-size: 6.8pt;
+            font-size: 6.4pt;
             font-weight: 600;
-            letter-spacing: 1.6px;
+            letter-spacing: 1.4px;
             color: #cfd8dc;
-            margin-top: 1.5mm;
+            margin-top: 2.2mm;
             text-transform: uppercase;
         }
 
@@ -119,7 +141,7 @@
             width: 100%;
             border-top: 0.3mm solid rgba(0, 184, 212, 0.35);
             padding-top: 2mm;
-            font-size: 7pt;
+            font-size: 6.8pt;
             color: #e0f7fa;
             font-weight: 500;
         }
@@ -281,8 +303,11 @@
             <div class="barra-topo-frente"></div>
 
             <div class="logo-box">
-                <div class="logo-titulo">
-                    <span class="tec">Tec</span><span class="varejo">Varejo</span>
+                <div class="logo-marca-linha">
+                    <img src="static/img/tecvarejoicone.jpg" alt="Logo TecVarejo" class="logo-icone">
+                    <div class="logo-titulo">
+                        <span class="tec">Tec</span><span class="varejo">Varejo</span>
+                    </div>
                 </div>
                 <div class="logo-subtitulo">Sistema de Gestão, PDV e Nota Fiscal</div>
             </div>

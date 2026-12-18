@@ -115,9 +115,10 @@ def tela_tintometrico(request, marca=None):
     context['linhas'] = linhas
     context['embalagens'] = embalagens
 
-    cor_busca = request.GET.get('cor', '')
-    linha = request.GET.get('linha', '')
-    embalagem_id = request.GET.get('embalagem', '')
+    cor_busca = request.GET.get('cor', '').strip()
+    codigo_cor = request.GET.get('codigo', '').strip()
+    linha = request.GET.get('linha', '').strip()
+    embalagem_id = request.GET.get('embalagem', '').strip()
 
     tamanho_texto = ""
     if embalagem_id:
@@ -128,14 +129,17 @@ def tela_tintometrico(request, marca=None):
 
     context['filtros'] = {
         'cor': cor_busca,
+        'codigo': codigo_cor,
         'linha': linha,
         'embalagem': embalagem_id,
         'tamanho': tamanho_texto
     }
 
-    if cor_busca and linha and embalagem_id:
+    if (cor_busca or codigo_cor) and linha and embalagem_id:
         try:
-            context['resultado'] = tintometrico_service.calcular_formula(cor_busca, linha, embalagem_id)
+            context['resultado'] = tintometrico_service.calcular_formula(
+                cor_busca, linha, embalagem_id, codigo_cor=codigo_cor
+            )
         except Exception as e:
             context['resultado'] = {'sucesso': False, 'erro': str(e)}
 
@@ -192,3 +196,4 @@ def api_desvincular_base(request):
         except Exception as e:
             return JsonResponse({'status': 'erro', 'mensagem': str(e)})
     return JsonResponse({'status': 'erro', 'mensagem': 'Método inválido.'})
+

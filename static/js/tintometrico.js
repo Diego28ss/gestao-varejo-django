@@ -148,7 +148,6 @@ function desvincularBaseAtual() {
 }
 
 
-
 // ==========================================
 // ⚙️ MATEMÁTICA E RENDERIZAÇÃO
 // ==========================================
@@ -303,6 +302,10 @@ function aplicarDadosBaseNaTela(data) {
 // ==========================================
 function buscarCoresAoDigitar(texto) {
     let divResultados = document.getElementById('resultadosBuscaCor');
+    // Limpa o código técnico anterior caso o usuário digite outra cor manualmente
+    let inputCodigo = document.getElementById('inputCodigoCor');
+    if (inputCodigo) inputCodigo.value = '';
+
     clearTimeout(timerBuscaCor);
     if (texto.length < 2) {
         divResultados.style.display = 'none';
@@ -330,7 +333,9 @@ function carregarResultadosCores(isAppend = false) {
             let html = '';
             data.cores.forEach((c) => {
                 let combinacoesJSON = JSON.stringify(c.combinacoes_validas).replace(/"/g, '&quot;');
-                html += `<button type="button" class="list-group-item list-group-item-action py-2" onclick="selecionarCor('${c.nome}', '${combinacoesJSON}')">
+                let nomeEsc = String(c.nome || '').replace(/'/g, "\\'");
+                let codEsc = String(c.codigo || '').replace(/'/g, "\\'");
+                html += `<button type="button" class="list-group-item list-group-item-action py-2" onclick="selecionarCor('${nomeEsc}', '${codEsc}', '${combinacoesJSON}')">
                             <strong>${c.nome}</strong> <small class="text-muted">(${c.codigo})</small>
                          </button>`;
             });
@@ -361,8 +366,10 @@ function carregarMaisCores(event) {
     carregarResultadosCores(true);
 }
 
-function selecionarCor(nome, combinacoesJSON) {
+function selecionarCor(nome, codigo, combinacoesJSON) {
     document.getElementById('inputBuscaCor').value = nome;
+    let inputCodigo = document.getElementById('inputCodigoCor');
+    if (inputCodigo) inputCodigo.value = codigo || '';
     document.getElementById('resultadosBuscaCor').style.display = 'none';
 
     let combinacoes = JSON.parse(combinacoesJSON);
@@ -460,3 +467,4 @@ function toggleCustoStatic(icone, idElemento, prefixo) {
         icone.className = 'bi bi-eye-slash-fill ms-2 text-muted';
     }
 }
+
