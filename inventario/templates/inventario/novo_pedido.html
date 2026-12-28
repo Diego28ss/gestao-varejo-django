@@ -2,43 +2,63 @@
 {% load static %} 
 
 {% block content %}
+<style>
+    @media (max-width: 768px) {
+        .pedido-tabela-scroll table {
+            min-width: 680px;
+        }
+        .pedido-acoes-topo .btn {
+            font-size: 0.85rem;
+            padding: 0.5rem 0.4rem;
+        }
+    }
+</style>
+
 <!-- Barra Fixa Superior -->
 <div class="card shadow-sm border-0 mb-3" style="background-color: var(--azul-escuro);">
-    <div class="card-body d-flex justify-content-between align-items-center py-2 px-4">
-        <h5 class="mb-0 fw-bold text-white">
+    <div class="card-body d-flex flex-column flex-xl-row justify-content-between align-items-stretch align-items-xl-center gap-3 py-3 px-3 px-md-4">
+        <h5 class="mb-0 fw-bold text-white text-center text-xl-start">
             <i class="bi bi-file-earmark-plus-fill me-2" style="color: var(--turquesa-automacao);"></i> 
             Retaguarda de Vendas | Pedido #{{ pedido_id_reabertura|default:"Novo" }}
         </h5>
         
-        <div class="d-flex gap-2">
-            <button class="btn btn-danger fw-bold shadow-sm" onclick="cancelarPedidoAtual()">
-                <i class="bi bi-x-octagon-fill"></i> Cancelar
-            </button>
+        <div class="row g-2 pedido-acoes-topo justify-content-xl-end">
+            <div class="col-6 col-sm-3 col-xl-auto">
+                <button class="btn btn-danger fw-bold shadow-sm w-100 text-nowrap" onclick="cancelarPedidoAtual()">
+                    <i class="bi bi-x-octagon-fill"></i> Cancelar
+                </button>
+            </div>
             
-            <button class="btn text-white fw-bold shadow-sm px-4" style="background-color: var(--azul-confianca);" onclick="salvarPedidoAPI('ABERTO')">
-                <i class="bi bi-save-fill me-1"></i> Salvar Alterações
-            </button>
+            <div class="col-6 col-sm-3 col-xl-auto">
+                <button class="btn text-white fw-bold shadow-sm w-100 px-xl-4 text-nowrap" style="background-color: var(--azul-confianca);" onclick="salvarPedidoAPI('ABERTO')">
+                    <i class="bi bi-save-fill me-1"></i> Salvar
+                </button>
+            </div>
 
-            <button class="btn text-dark fw-bold shadow-sm" style="background-color: #FFC107;" onclick="salvarPedidoAPI('ORCAMENTO')">
-                <i class="bi bi-printer-fill"></i> Emitir Orçamento
-            </button>
+            <div class="col-6 col-sm-3 col-xl-auto">
+                <button class="btn text-dark fw-bold shadow-sm w-100 text-nowrap" style="background-color: #FFC107;" onclick="salvarPedidoAPI('ORCAMENTO')">
+                    <i class="bi bi-printer-fill"></i> Orçamento
+                </button>
+            </div>
             
-            <button class="btn fw-bold shadow-sm text-white" style="background-color: var(--verde-crescimento);" onclick="salvarPedidoAPI('FINALIZADO')">
-                <i class="bi bi-check-circle-fill"></i> Enviar p/ Caixa
-            </button>
+            <div class="col-6 col-sm-3 col-xl-auto">
+                <button class="btn fw-bold shadow-sm text-white w-100 text-nowrap" style="background-color: var(--verde-crescimento);" onclick="salvarPedidoAPI('FINALIZADO')">
+                    <i class="bi bi-check-circle-fill"></i> Enviar p/ Caixa
+                </button>
+            </div>
         </div>
     </div>
 </div>
 
 <div class="row g-3">
-    <!-- COLUNA ESQUERDA: CARRINHO E BUSCA -->
-    <div class="col-md-8">
-        <div class="card shadow-sm border-0 mb-3 h-100">
+    <!-- COLUNA ESQUERDA (PC) / TOPO (CELULAR): CARRINHO E BUSCA -->
+    <div class="col-12 col-lg-8">
+        <div class="card shadow-sm border-0 mb-0 mb-lg-3 h-100">
             <div class="card-header text-white fw-bold" style="background-color: var(--azul-confianca);">
                 <i class="bi bi-cart3"></i> Carrinho do Pedido
             </div>
-            <div class="p-3">
-                <div class="table-responsive mb-4" style="max-height: 400px; overflow-y: auto;">
+            <div class="p-2 p-md-3">
+                <div class="table-responsive pedido-tabela-scroll mb-3 mb-md-4" style="max-height: 400px; overflow-y: auto;">
                     <table class="table table-hover align-middle text-center mb-0">
                         <thead class="table-light sticky-top">
                             <tr>
@@ -64,16 +84,16 @@
                 <hr class="opacity-25 my-3">
                 
                 <!-- BARRA DE PESQUISA UNIVERSAL -->
-                <div class="d-flex gap-2 align-items-start mb-2">
+                <div class="d-flex flex-column flex-md-row gap-2 align-items-stretch align-items-md-start mb-2">
                     <div class="flex-grow-1">
                         {% include 'inventario/partials/busca.html' %}
                     </div>
                     {% if status_modulo_tintometrico == 'ATIVO' %}
-                    <button type="button" class="btn text-white fw-bold shadow-sm px-4" style="background-color: #FF7043; white-space: nowrap; height: 48px;" onclick="abrirModalMenuTintometrico()">
+                    <button type="button" class="btn text-white fw-bold shadow-sm px-4" style="background-color: #FF7043; white-space: nowrap; min-height: 48px;" onclick="abrirModalMenuTintometrico()">
                         <i class="bi bi-droplet-half"></i> Tintométrico
                     </button>
                     {% elif status_modulo_tintometrico == 'TRAVADO' %}
-                    <button type="button" class="btn btn-secondary fw-bold shadow-sm px-4" style="white-space: nowrap; height: 48px;" onclick="abrirModalModuloTravado('Módulo Tintométrico')">
+                    <button type="button" class="btn btn-secondary fw-bold shadow-sm px-4" style="white-space: nowrap; min-height: 48px;" onclick="abrirModalModuloTravado('Módulo Tintométrico')">
                         <i class="bi bi-lock-fill text-warning"></i> Tintométrico
                     </button>
                     {% endif %}
@@ -82,12 +102,12 @@
         </div>
     </div>
 
-    <!-- COLUNA DIREITA: DADOS DO PEDIDO E TOTAIS -->
-    <div class="col-md-4">
+    <!-- COLUNA DIREITA (PC) / ABAIXO (CELULAR): DADOS DO PEDIDO E TOTAIS -->
+    <div class="col-12 col-lg-4">
         <div class="card shadow-sm border-0 h-100" style="border-top: 4px solid var(--azul-confianca) !important;">
-            <div class="card-body d-flex flex-column p-4">
+            <div class="card-body d-flex flex-column p-3 p-md-4">
                 
-                <h5 class="fw-bold mb-4" style="color: var(--azul-escuro);">Dados do Pedido</h5>
+                <h5 class="fw-bold mb-3 mb-md-4" style="color: var(--azul-escuro);">Dados do Pedido</h5>
 
                 <div class="mb-3">
                     <label class="form-label small fw-bold text-secondary mb-1">Cliente</label>
@@ -166,7 +186,7 @@
           <h5 class="modal-title fw-bold"><i class="bi bi-pencil-square me-2"></i>Personalizar Produto no Pedido</h5>
           <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
-        <div class="modal-body p-4">
+        <div class="modal-body p-3 p-md-4">
           <input type="hidden" id="editItemIndex">
           <input type="hidden" id="editItemPrecoOriginal">
           
@@ -184,9 +204,9 @@
               <small class="text-muted d-block mt-2">Preço original de tabela: <strong>R$ <span id="spanPrecoOriginalBase">0,00</span></strong></small>
           </div>
         </div>
-        <div class="modal-footer bg-light">
-          <button type="button" class="btn btn-secondary fw-bold shadow-sm" data-bs-dismiss="modal">Cancelar</button>
-          <button type="button" class="btn text-white fw-bold shadow-sm" style="background-color: var(--turquesa-automacao);" onclick="salvarNomeCustomizado()">Salvar Alterações</button>
+        <div class="modal-footer bg-light d-flex flex-column-reverse flex-sm-row gap-2">
+          <button type="button" class="btn btn-secondary fw-bold shadow-sm w-100 w-sm-auto m-0" data-bs-dismiss="modal">Cancelar</button>
+          <button type="button" class="btn text-white fw-bold shadow-sm w-100 w-sm-auto m-0" style="background-color: var(--turquesa-automacao);" onclick="salvarNomeCustomizado()">Salvar Alterações</button>
         </div>
       </div>
     </div>
@@ -200,35 +220,35 @@
           <h5 class="modal-title fw-bold"><i class="bi bi-box-seam me-2"></i>Situação do Estoque</h5>
           <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
         </div>
-        <div class="modal-body p-4 text-center">
-          <h6 class="fw-bold text-secondary mb-4" id="situacaoNomeProduto">NOME DO PRODUTO</h6>
+        <div class="modal-body p-3 p-md-4 text-center">
+          <h6 class="fw-bold text-secondary mb-3 mb-md-4" id="situacaoNomeProduto">NOME DO PRODUTO</h6>
   
-          <div class="row g-3 mb-3">
+          <div class="row g-2 g-md-3 mb-3">
               <div class="col-4">
-                  <div class="p-3 bg-light rounded border">
+                  <div class="p-2 p-md-3 bg-light rounded border h-100">
                       <small class="d-block text-muted fw-bold mb-1">QTD Atual</small>
-                      <span class="fs-4 fw-bold text-dark" id="situacaoQtdAtual"><span class="spinner-border spinner-border-sm"></span></span>
+                      <span class="fs-5 fs-md-4 fw-bold text-dark" id="situacaoQtdAtual"><span class="spinner-border spinner-border-sm"></span></span>
                   </div>
               </div>
               <div class="col-4">
-                  <div class="p-3 bg-light rounded border border-primary">
+                  <div class="p-2 p-md-3 bg-light rounded border border-primary h-100">
                       <small class="d-block text-primary fw-bold mb-1">A Caminho</small>
-                      <span class="fs-4 fw-bold text-primary" id="situacaoQtdTransito">-</span>
+                      <span class="fs-5 fs-md-4 fw-bold text-primary" id="situacaoQtdTransito">-</span>
                   </div>
               </div>
               <div class="col-4">
-                  <div class="p-3 bg-light rounded border border-success">
+                  <div class="p-2 p-md-3 bg-light rounded border border-success h-100">
                       <small class="d-block text-success fw-bold mb-1">Previsão</small>
                       <span class="fs-6 fw-bold text-success" id="situacaoDataPrevisao">-</span>
                   </div>
               </div>
           </div>
         </div>
-        <div class="modal-footer bg-light justify-content-between border-0">
-          <button type="button" class="btn btn-outline-danger fw-bold shadow-sm" onclick="marcarFaltaPeloModal()">
+        <div class="modal-footer bg-light d-flex flex-column flex-sm-row justify-content-between gap-2 border-0">
+          <button type="button" class="btn btn-outline-danger fw-bold shadow-sm w-100 w-sm-auto m-0" onclick="marcarFaltaPeloModal()">
               <i class="bi bi-exclamation-triangle-fill"></i> Marcar Falta/Ruptura
           </button>
-          <button type="button" class="btn btn-secondary fw-bold px-4" data-bs-dismiss="modal">Fechar</button>
+          <button type="button" class="btn btn-secondary fw-bold px-4 w-100 w-sm-auto m-0" data-bs-dismiss="modal">Fechar</button>
         </div>
       </div>
     </div>
@@ -237,16 +257,16 @@
 {% if status_modulo_tintometrico == 'ATIVO' %}
 <!-- Modal Tintométrico -->
 <div class="modal fade" id="modalTintometrico" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-xl modal-dialog-centered">
+    <div class="modal-dialog modal-xl modal-fullscreen-sm-down modal-dialog-centered">
       <div class="modal-content shadow-lg border-0">
         <div class="modal-header text-white" style="background-color: var(--azul-escuro);">
           <h5 class="modal-title fw-bold"><i class="bi bi-palette-fill me-2"></i> Sistema Tintométrico</h5>
           <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
         </div>
         <div class="modal-body p-0" style="background-color: #f8f9fa;">
-            <div id="menuSistemasTinto" class="p-5 text-center">
+            <div id="menuSistemasTinto" class="p-4 p-md-5 text-center">
                 <h4 class="mb-4 fw-bold" style="color: var(--azul-escuro);">Selecione o Sistema:</h4>
-                <button class="btn shadow-sm rounded-4" style="background-color: #FF7043; color: white; width: 220px; height: 140px;" onclick="carregarSistemaTinto('/tintometricopainel/coral/')">
+                <button class="btn shadow-sm rounded-4" style="background-color: #FF7043; color: white; width: 220px; max-width: 100%; height: 140px;" onclick="carregarSistemaTinto('/tintometricopainel/coral/')">
                     <h2 class="fw-bold mb-1">CORAL</h2>
                 </button>
             </div>
@@ -265,13 +285,13 @@
                 <h5 class="modal-title fw-bold"><i class="bi bi-x-octagon-fill me-2"></i>Cancelar Pedido</h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
-            <div class="modal-body p-4">
+            <div class="modal-body p-3 p-md-4">
                 <p class="text-secondary fw-bold">Por favor, informe o motivo do cancelamento:</p>
                 <textarea id="motivoCancelamentoPedido" class="form-control" rows="3" placeholder="Ex: Cliente desistiu da compra, erro de digitação..."></textarea>
             </div>
-            <div class="modal-footer bg-light">
-                <button type="button" class="btn btn-secondary fw-bold" data-bs-dismiss="modal">Voltar</button>
-                <button type="button" class="btn btn-danger fw-bold shadow-sm" onclick="confirmarCancelamentoPedido()">Confirmar Cancelamento</button>
+            <div class="modal-footer bg-light d-flex flex-column-reverse flex-sm-row gap-2">
+                <button type="button" class="btn btn-secondary fw-bold w-100 w-sm-auto m-0" data-bs-dismiss="modal">Voltar</button>
+                <button type="button" class="btn btn-danger fw-bold shadow-sm w-100 w-sm-auto m-0" onclick="confirmarCancelamentoPedido()">Confirmar Cancelamento</button>
             </div>
         </div>
     </div>
@@ -284,7 +304,7 @@
             <div class="modal-header text-dark" style="background-color: #FFC107;">
                 <h5 class="modal-title fw-bold"><i class="bi bi-printer-fill me-2"></i>Orçamento Salvo!</h5>
             </div>
-            <div class="modal-body text-center p-4">
+            <div class="modal-body text-center p-3 p-md-4">
                 <p class="fs-5 fw-bold text-secondary mb-4">Como deseja imprimir este orçamento?</p>
                 
                 <div class="d-grid gap-3">
@@ -316,3 +336,4 @@
 </script>
 <script src="{% static 'js/novo_pedido.js' %}?v=2"></script>
 {% endblock %}
+

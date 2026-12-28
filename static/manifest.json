@@ -1,0 +1,25 @@
+{
+    "name": "TecVarejo | Gestão ERP",
+    "short_name": "TecVarejo",
+    "description": "Sistema de Gestão ERP para Varejo - Mobile e Desktop",
+    "start_url": "/painel/",
+    "scope": "/",
+    "display": "standalone",
+    "orientation": "portrait-primary",
+    "background_color": "#FFFFFF",
+    "theme_color": "#1565C0",
+    "icons": [
+        {
+            "src": "/static/img/tecvarejoicone.jpg",
+            "sizes": "192x192",
+            "type": "image/jpeg",
+            "purpose": "any maskable"
+        },
+        {
+            "src": "/static/img/tecvarejoicone.jpg",
+            "sizes": "512x512",
+            "type": "image/jpeg",
+            "purpose": "any maskable"
+        }
+    ]
+}

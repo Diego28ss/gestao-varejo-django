@@ -2,15 +2,26 @@
 {% load static %}
 
 {% block content %}
+<style>
+    @media (max-width: 768px) {
+        .pdv-tabela-scroll table {
+            min-width: 680px;
+        }
+        .pdv-card-fechamento {
+            padding: 1rem !important;
+        }
+    }
+</style>
+
 <div class="row g-3">
-    <!-- COLUNA DO CARRINHO (col-md-8) -->
-    <div class="col-md-8">
-        <div class="card shadow-sm border-0 mb-3 h-100">
+    <!-- COLUNA DO CARRINHO (col-12 no celular, col-lg-8 no PC) -->
+    <div class="col-12 col-lg-8">
+        <div class="card shadow-sm border-0 mb-0 mb-lg-3 h-100">
             <div class="card-header text-white fw-bold" style="background-color: var(--azul-confianca);">🛒 Carrinho de Compras</div>
-            <div class="p-3">
+            <div class="p-2 p-md-3">
 
                 <!-- TABELA DE PRODUTOS -->
-                <div class="table-responsive mb-4" style="max-height: 400px; overflow-y: auto;">
+                <div class="table-responsive pdv-tabela-scroll mb-3 mb-md-4" style="max-height: 400px; overflow-y: auto;">
                     <table class="table table-hover align-middle text-center mb-0">
                         <thead class="table-light sticky-top">
                             <tr>
@@ -32,33 +43,35 @@
                 <hr class="opacity-25 my-3">
                 
                 <!-- BARRA DE PESQUISA UNIVERSAL EMBAIXO DA TABELA -->
-                <div class="d-flex gap-2 align-items-start">
+                <div class="d-flex flex-column flex-md-row gap-2 align-items-stretch align-items-md-start">
                     <div class="flex-grow-1">
                         {% include 'inventario/partials/busca.html' %}
                     </div>
                     
-                    {% if status_modulo_tintometrico == 'ATIVO' %}
-                    <button type="button" class="btn text-white fw-bold shadow-sm px-4" style="background-color: #FF7043; white-space: nowrap; height: 48px;" onclick="abrirModalMenuTintometrico()">
-                        <i class="bi bi-droplet-half"></i> Tintométrico
-                    </button>
-                    {% elif status_modulo_tintometrico == 'TRAVADO' %}
-                    <button type="button" class="btn btn-secondary fw-bold shadow-sm px-4" style="white-space: nowrap; height: 48px;" onclick="abrirModalModuloTravado('Módulo Tintométrico')">
-                        <i class="bi bi-lock-fill text-warning"></i> Tintométrico
-                    </button>
-                    {% endif %}
-                    
-                    <button type="button" class="btn text-white fw-bold shadow-sm px-4" style="background-color: var(--azul-confianca); white-space: nowrap; height: 48px;" onclick="abrirModalPedidosPDV()">
-                        <i class="bi bi-cloud-arrow-down-fill"></i> Pedidos
-                    </button>
+                    <div class="d-flex gap-2">
+                        {% if status_modulo_tintometrico == 'ATIVO' %}
+                        <button type="button" class="btn text-white fw-bold shadow-sm px-3 px-md-4 flex-fill flex-md-grow-0" style="background-color: #FF7043; white-space: nowrap; min-height: 48px;" onclick="abrirModalMenuTintometrico()">
+                            <i class="bi bi-droplet-half"></i> Tintométrico
+                        </button>
+                        {% elif status_modulo_tintometrico == 'TRAVADO' %}
+                        <button type="button" class="btn btn-secondary fw-bold shadow-sm px-3 px-md-4 flex-fill flex-md-grow-0" style="white-space: nowrap; min-height: 48px;" onclick="abrirModalModuloTravado('Módulo Tintométrico')">
+                            <i class="bi bi-lock-fill text-warning"></i> Tintométrico
+                        </button>
+                        {% endif %}
+                        
+                        <button type="button" class="btn text-white fw-bold shadow-sm px-3 px-md-4 flex-fill flex-md-grow-0" style="background-color: var(--azul-confianca); white-space: nowrap; min-height: 48px;" onclick="abrirModalPedidosPDV()">
+                            <i class="bi bi-cloud-arrow-down-fill"></i> Pedidos
+                        </button>
+                    </div>
                 </div>
 
             </div>
         </div>
     </div>
 
-    <!-- COLUNA DO FECHAMENTO (col-md-4) -->
-    <div class="col-md-4">
-        <div class="card shadow-sm p-4 h-100" style="background-color: var(--branco); border: 2px solid var(--turquesa-automacao) !important; border-radius: 8px;">
+    <!-- COLUNA DO FECHAMENTO (col-12 no celular, col-lg-4 no PC) -->
+    <div class="col-12 col-lg-4">
+        <div class="card shadow-sm p-3 p-md-4 h-100 pdv-card-fechamento" style="background-color: var(--branco); border: 2px solid var(--turquesa-automacao) !important; border-radius: 8px;">
             <h4 class="text-center mb-3 fw-bold" style="color: var(--azul-escuro);">FECHAMENTO</h4>
 
             <div class="row g-2 mb-2">
@@ -71,7 +84,7 @@
                         {% endfor %}
                     </select>
                 </div>
-                <div class="col-6">
+                <div class="col-12 col-sm-6">
                     <label class="form-label small fw-bold text-secondary mb-0">👷 Indicante</label>
                     <select id="selectIndicante" class="form-select border-secondary shadow-sm">
                         <option value="">-- NENHUM --</option>
@@ -80,7 +93,7 @@
                         {% endfor %}
                     </select>
                 </div>
-                <div class="col-6">
+                <div class="col-12 col-sm-6">
                     <label class="form-label small fw-bold text-secondary mb-0">💼 Vendedor</label>
                     <select id="selectVendedor" class="form-select border-secondary shadow-sm">
                         {% for v in vendedores %}
@@ -333,3 +346,4 @@
 </script>
 <script src="{% static 'js/pdv.js' %}?v=21"></script>
 {% endblock %}
+

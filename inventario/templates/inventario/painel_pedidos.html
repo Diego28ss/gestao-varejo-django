@@ -2,9 +2,20 @@
 {% load static %}
 
 {% block content %}
-<div class="container-fluid mt-4 px-md-4">
+<style>
+    @media (max-width: 768px) {
+        .pedidos-tabela-scroll table {
+            min-width: 820px;
+        }
+        .visu-tabela-scroll table {
+            min-width: 480px;
+        }
+    }
+</style>
+
+<div class="container-fluid px-0 px-md-2">
     
-    <div class="d-flex justify-content-between align-items-center mb-4 p-3 bg-white shadow-sm rounded border-start border-4 border-primary">
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-stretch align-items-sm-center gap-3 mb-3 mb-md-4 p-3 bg-white shadow-sm rounded border-start border-4 border-primary">
         <div>
             <h4 class="mb-0 fw-bold" style="color: var(--azul-escuro);">
                 <i class="bi bi-file-earmark-text-fill me-2 text-primary"></i> Painel de Pedidos
@@ -13,7 +24,7 @@
                 Gestão centralizada de orçamentos, vendas em aberto, finalizadas e faturadas.
             </small>
         </div>
-        <div>
+        <div class="d-grid d-sm-block">
             <a href="{% url 'gerar_novo_pedido' %}" class="btn btn-success btn-lg fw-bold shadow-sm px-4">
                 <i class="bi bi-plus-circle-fill me-1"></i> Novo Pedido
             </a>
@@ -21,13 +32,13 @@
     </div>
 
     <div class="card shadow-sm border-0 mb-4">
-        <div class="card-header bg-light d-flex justify-content-between align-items-center py-3 border-bottom border-2">
-            <h5 class="mb-0 fw-bold" style="color: var(--azul-escuro);">
+        <div class="card-header bg-light d-flex flex-column flex-lg-row justify-content-between align-items-stretch align-items-lg-center gap-2 py-3 border-bottom border-2">
+            <h5 class="mb-0 fw-bold text-center text-lg-start" style="color: var(--azul-escuro);">
                 <i class="bi bi-list-task me-1"></i> Listagem de Pedidos
             </h5>
             
-            <form method="GET" class="d-flex gap-2">
-                <select name="status" class="form-select border-secondary fw-bold text-secondary" style="min-width: 220px;" onchange="this.form.submit()">
+            <form method="GET" class="d-flex flex-column flex-sm-row gap-2">
+                <select name="status" class="form-select border-secondary fw-bold text-secondary" onchange="this.form.submit()">
                     <option value="TODOS" {% if filtro_status == 'TODOS' %}selected{% endif %}>Todos os Tipos</option>
                     <option value="ABERTO" {% if filtro_status == 'ABERTO' %}selected{% endif %}>Abertos</option>
                     <option value="ORCAMENTO" {% if filtro_status == 'ORCAMENTO' %}selected{% endif %}>Orçamentos</option>
@@ -36,7 +47,7 @@
                     <option value="CANCELADA" {% if filtro_status == 'CANCELADA' %}selected{% endif %}>Canceladas</option>
                 </select>
                 
-                <select name="periodo" class="form-select border-secondary fw-bold text-secondary" style="min-width: 180px;" onchange="this.form.submit()">
+                <select name="periodo" class="form-select border-secondary fw-bold text-secondary" onchange="this.form.submit()">
                     <option value="7d" {% if filtro_periodo == '7d' %}selected{% endif %}>Últimos 7 dias</option>
                     <option value="14d" {% if filtro_periodo == '14d' %}selected{% endif %}>Últimos 14 dias</option>
                     <option value="30d" {% if filtro_periodo == '30d' %}selected{% endif %}>Últimos 30 dias</option>
@@ -48,7 +59,7 @@
         </div>
         
         <div class="card-body p-0">
-            <div class="table-responsive">
+            <div class="table-responsive pedidos-tabela-scroll">
                 <table class="table table-striped table-hover align-middle text-center mb-0">
                     <thead class="table-dark">
                         <tr>
@@ -58,7 +69,7 @@
                             <th class="text-start">Cliente</th>
                             <th>Vendedor</th>
                             <th>Valor Total</th>
-                            <th style="width: 130px;"></th> <!-- 🚀 NOVA COLUNA DE IMPRESSÕES -->
+                            <th style="width: 130px;">Impressão</th>
                             <th>Situação</th>
                         </tr>
                     </thead>
@@ -89,21 +100,18 @@
                                     {% elif pedido.status|upper == 'ABERTO' %}
                                         <button class="btn btn-sm btn-danger" title="Apagar Pedido Definitivamente" onclick="confirmarExclusaoAberto('{{ pedido.id }}')"><i class="bi bi-x-octagon-fill"></i></button>
                                     {% else %}
-                                        <!-- Passa a flag has_nfe para o JS -->
                                         <button class="btn btn-sm btn-danger" title="Cancelar Pedido" onclick="abrirModalAutorizacao('{{ pedido.id }}', 'CANCELAR', '{{ pedido.cupom_fiscal|default_if_none:'' }}')"><i class="bi bi-x-octagon-fill"></i></button>
                                     {% endif %}
                                 </div>
                             </td>
-                            <td class="fw-bold">#{{ pedido.id }}</td>
-                            <td>{{ pedido.data_venda|date:"d/m/Y H:i"|default:"---" }}</td>
+                            <td class="fw-bold text-nowrap">#{{ pedido.id }}</td>
+                            <td class="text-nowrap">{{ pedido.data_venda|date:"d/m/Y H:i"|default:"---" }}</td>
                             <td class="text-start fw-bold" style="color: var(--azul-escuro);">{{ pedido.cliente|default:"Consumidor Padrão" }}</td>
-                            <td class="text-capitalize">{{ pedido.vendedor|default:"---" }}</td>
-                            <td class="fw-bold text-success">R$ {{ pedido.valor_total|floatformat:2 }}</td>
+                            <td class="text-capitalize text-nowrap">{{ pedido.vendedor|default:"---" }}</td>
+                            <td class="fw-bold text-success text-nowrap">R$ {{ pedido.valor_total|floatformat:2 }}</td>
                             
-                            <!-- 🚀 COLUNA NOVA DE BOTÕES DE IMPRESSÃO -->
                             <td>
                                 <div class="d-flex justify-content-center gap-1">
-                                    <!-- Botão Ticket Pedido (Apenas FINALIZADO) -->
                                     {% if pedido.status|upper == 'FINALIZADO' %}
                                         <a href="/venda/ticket-pedido/{{ pedido.id }}/" target="_blank" class="btn btn-sm btn-dark" title="Imprimir Ticket de Venda (Finalizado)">
                                             <i class="bi bi-receipt"></i>
@@ -112,7 +120,6 @@
                                         <button class="btn btn-sm btn-secondary opacity-50" disabled><i class="bi bi-receipt"></i></button>
                                     {% endif %}
 
-                                    <!-- Botão Cupom Bobina (Apenas FATURADO) -->
                                     {% if pedido.status|upper == 'FATURADO' or pedido.status|upper == 'VENDA' %}
                                         <a href="/venda/cupom/{{ pedido.id }}/" target="_blank" class="btn btn-sm btn-primary" title="Reimprimir Cupom Bobina">
                                             <i class="bi bi-receipt-cutoff"></i>
@@ -121,7 +128,6 @@
                                         <button class="btn btn-sm btn-secondary opacity-50" disabled><i class="bi bi-receipt-cutoff"></i></button>
                                     {% endif %}
 
-                                    <!-- Botão Impressora A4 (Apenas FATURADO) -->
                                     {% if pedido.status|upper == 'FATURADO' or pedido.status|upper == 'VENDA' %}
                                         <a href="/venda/cupom-a4/{{ pedido.id }}/" target="_blank" class="btn btn-sm btn-info text-white" title="Reimprimir A4">
                                             <i class="bi bi-printer-fill"></i>
@@ -132,7 +138,7 @@
                                 </div>
                             </td>
 
-                            <td>
+                            <td class="text-nowrap">
                                 {% if pedido.status|upper == 'ABERTO' %}
                                     <span class="badge bg-warning text-dark">ABERTO</span>
                                 {% elif pedido.status|upper == 'ORCAMENTO' %}
@@ -167,20 +173,19 @@
 
 <!-- 1. Visualizar Pedido -->
 <div class="modal fade" id="modalVisualizar" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content border-0 shadow-lg">
             <div class="modal-header text-white" style="background-color: var(--turquesa-automacao);">
                 <h5 class="modal-title fw-bold"><i class="bi bi-eye-fill me-2"></i>Detalhes do Pedido #<span id="txtVisuId"></span></h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body p-0 bg-light">
-                <!-- 🚀 NOVA ÁREA PARA EXIBIR HISTÓRICO DE AÇÕES/CANCELAMENTO FORMATADO -->
                 <div id="areaObsVisualizar" class="alert alert-secondary m-3 d-none">
                     <h6 class="fw-bold mb-1"><i class="bi bi-clock-history me-1"></i>Histórico de Ações:</h6>
                     <span id="txtObsFormatada" style="white-space: pre-line;" class="small fw-bold text-dark"></span>
                 </div>
                 
-                <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
+                <div class="table-responsive visu-tabela-scroll" style="max-height: 400px; overflow-y: auto;">
                     <table class="table table-hover align-middle text-center mb-0">
                         <thead class="table-dark sticky-top">
                             <tr>
@@ -196,8 +201,8 @@
                     </table>
                 </div>
             </div>
-            <div class="modal-footer bg-white d-flex justify-content-between">
-                <div class="fs-5 fw-bold" style="color: var(--azul-escuro);">TOTAL DO PEDIDO: <span class="text-success" id="txtVisuTotal">R$ 0,00</span></div>
+            <div class="modal-footer bg-white d-flex flex-column flex-sm-row justify-content-between align-items-stretch align-items-sm-center gap-2">
+                <div class="fs-5 fw-bold text-center text-sm-start" style="color: var(--azul-escuro);">TOTAL DO PEDIDO: <span class="text-success" id="txtVisuTotal">R$ 0,00</span></div>
                 <button type="button" class="btn btn-secondary fw-bold px-4 shadow-sm" data-bs-dismiss="modal">Fechar</button>
             </div>
         </div>
@@ -212,7 +217,7 @@
                 <h5 class="modal-title fw-bold"><i class="bi bi-shield-lock-fill me-2"></i>Autorização Necessária</h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
-            <div class="modal-body p-4">
+            <div class="modal-body p-3 p-md-4">
                 <div id="alertaAutorizacao" class="alert alert-danger d-none fw-bold mb-3"></div>
                 
                 <input type="hidden" id="authPedidoId">
@@ -233,9 +238,9 @@
                     <textarea id="authMotivo" class="form-control" rows="2" placeholder="Descreva o motivo desta ação..." required></textarea>
                 </div>
             </div>
-            <div class="modal-footer bg-light justify-content-between">
-                <button type="button" class="btn btn-secondary fw-bold" data-bs-dismiss="modal">Cancelar</button>
-                <button id="btnConfirmaAutorizacao" type="button" class="btn btn-primary fw-bold shadow-sm" onclick="processarAutorizacao()">Confirmar Ação</button>
+            <div class="modal-footer bg-light d-flex flex-column-reverse flex-sm-row justify-content-between gap-2">
+                <button type="button" class="btn btn-secondary fw-bold w-100 w-sm-auto m-0" data-bs-dismiss="modal">Cancelar</button>
+                <button id="btnConfirmaAutorizacao" type="button" class="btn btn-primary fw-bold shadow-sm w-100 w-sm-auto m-0" onclick="processarAutorizacao()">Confirmar Ação</button>
             </div>
         </div>
     </div>
@@ -252,9 +257,9 @@
             <div class="modal-body p-4 text-center">
                 <p id="textoConfirmacaoSistema" class="fs-5 mb-0 fw-bold" style="color: var(--azul-escuro);"></p>
             </div>
-            <div class="modal-footer bg-light justify-content-center gap-3">
-                <button type="button" class="btn btn-secondary fw-bold px-4" data-bs-dismiss="modal">Não, Cancelar</button>
-                <button id="btnConfirmacaoSistemaAcao" type="button" class="btn btn-primary fw-bold px-4 shadow-sm">Sim, Confirmar</button>
+            <div class="modal-footer bg-light d-flex flex-column-reverse flex-sm-row justify-content-center gap-2">
+                <button type="button" class="btn btn-secondary fw-bold px-4 w-100 w-sm-auto m-0" data-bs-dismiss="modal">Não, Cancelar</button>
+                <button id="btnConfirmacaoSistemaAcao" type="button" class="btn btn-primary fw-bold px-4 shadow-sm w-100 w-sm-auto m-0">Sim, Confirmar</button>
             </div>
         </div>
     </div>
@@ -272,7 +277,7 @@
                 <p id="textoAvisoSistema" class="mb-0 fw-bold"></p>
             </div>
             <div class="modal-footer bg-light justify-content-center">
-                <button type="button" class="btn btn-secondary fw-bold px-4" data-bs-dismiss="modal">OK</button>
+                <button type="button" class="btn btn-secondary fw-bold px-4 w-100" data-bs-dismiss="modal">OK</button>
             </div>
         </div>
     </div>
@@ -280,3 +285,4 @@
 
 <script src="{% static 'js/painel_pedidos.js' %}?v=11"></script>
 {% endblock %}
+

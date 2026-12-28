@@ -16,6 +16,11 @@
         box-shadow: 0 .5rem 1rem rgba(0,0,0,.15)!important;
     }
 
+    .card-painel .icone-painel {
+        font-size: 3.5rem;
+        color: var(--turquesa-automacao);
+    }
+
     @keyframes pulso-auditoria {
         0% { background-color: #fff3cd; border-left: 5px solid #ffc107; }
         50% { background-color: #ffecb5; border-left: 5px solid #dc3545; }
@@ -38,13 +43,36 @@
         transform: scale(1.02);
         background-color: #b2ebf2 !important;
     }
+
+    .grafico-container {
+        position: relative;
+        height: 280px;
+        width: 100%;
+    }
+
+    @media (max-width: 768px) {
+        .card-painel .card-body {
+            padding: 1rem 0.5rem;
+        }
+        .card-painel .icone-painel {
+            font-size: 2.3rem;
+        }
+        .card-painel h6 {
+            font-size: 0.9rem;
+            margin-top: 0.5rem !important;
+            text-align: center;
+        }
+        .grafico-container {
+            height: 220px;
+        }
+    }
 </style>
 
-<div class="container-fluid mt-4 px-md-4">
-    <div class="row g-4">
+<div class="container-fluid px-0 px-md-2">
+    <div class="row g-3 g-md-4">
         
-        <!-- LADO ESQUERDO: MURAL DE NOTÍCIAS E ALERTAS -->
-        <div class="col-md-3">
+        <!-- LADO ESQUERDO (PC) / ABAIXO (CELULAR): MURAL DE NOTÍCIAS E ALERTAS -->
+        <div class="col-12 col-lg-3 order-2 order-lg-1">
             <div class="card shadow-sm border-0 h-100" style="border-left: 4px solid var(--turquesa-automacao) !important;">
                 <div class="card-header bg-white fw-bold py-3" style="color: var(--azul-escuro);">
                     <i class="bi bi-megaphone-fill me-2 text-warning fs-5"></i> Mural de Atualizações
@@ -78,9 +106,9 @@
 
                     {% for noticia in noticias_mural %}
                     <div class="list-group-item py-3">
-                        <div class="d-flex w-100 justify-content-between align-items-center mb-1">
+                        <div class="d-flex w-100 justify-content-between align-items-center mb-1 gap-2">
                             <h6 class="mb-0 fw-bold" style="color: var(--azul-confianca);">{{ noticia.titulo }}</h6>
-                            <small class="text-muted fw-bold">{{ noticia.data_publicacao|date:"d/m/Y" }}</small>
+                            <small class="text-muted fw-bold text-nowrap">{{ noticia.data_publicacao|date:"d/m/Y" }}</small>
                         </div>
                         <p class="mb-2 small text-secondary">
                             {{ noticia.resumo|default:noticia.conteudo|truncatechars:100 }}
@@ -99,87 +127,86 @@
             </div>
         </div>
 
-        <!-- LADO DIREITO: DASHBOARD E MENU PRINCIPAL -->
-        <div class="col-md-9">
+        <!-- LADO DIREITO (PC) / TOPO (CELULAR): DASHBOARD E MENU PRINCIPAL -->
+        <div class="col-12 col-lg-9 order-1 order-lg-2">
 
-            <!-- Linha 1 de Atalhos -->
-            <div class="row g-4 justify-content-center mb-4">
-                <div class="col-md-4">
+            <!-- Grid Único de Atalhos (2 colunas no celular, 3 no PC) -->
+            <div class="row g-2 g-md-4 justify-content-center mb-3 mb-md-4">
+                <div class="col-6 col-md-4">
                     <div class="card h-100 shadow-sm card-painel bg-white">
                         <a href="/paineldepedidos/" class="card-body text-decoration-none d-flex flex-column justify-content-center align-items-center">
-                            <i class="bi bi-file-earmark-plus-fill" style="font-size: 3.5rem; color: var(--turquesa-automacao);"></i>
-                            <h6 class="mt-3 fw-bold" style="color: var(--azul-escuro);">Gerar Pedido</h6>
+                            <i class="bi bi-file-earmark-plus-fill icone-painel"></i>
+                            <h6 class="mt-3 mb-0 fw-bold" style="color: var(--azul-escuro);">Gerar Pedido</h6>
                         </a>
                     </div>
                 </div>
 
-                <div class="col-md-4">
+                <div class="col-6 col-md-4">
                     <div class="card h-100 shadow-sm card-painel bg-white">
                         <a href="{% url 'tela_painel_pdv' %}" class="card-body text-decoration-none d-flex flex-column justify-content-center align-items-center" target="_blank">
-                            <i class="bi bi-cart-fill" style="font-size: 3.5rem; color: var(--turquesa-automacao);"></i>
-                            <h6 class="mt-3 fw-bold" style="color: var(--azul-escuro);">Caixa PDV</h6>
+                            <i class="bi bi-cart-fill icone-painel"></i>
+                            <h6 class="mt-3 mb-0 fw-bold" style="color: var(--azul-escuro);">Caixa PDV</h6>
                         </a>
                     </div>
                 </div>
 
-                <div class="col-md-4">
+                <div class="col-6 col-md-4">
                     <div class="card h-100 shadow-sm card-painel bg-white">
                         <a href="{% url 'tela_painel_estoque' %}" class="card-body text-decoration-none d-flex flex-column justify-content-center align-items-center" target="_blank">
-                            <i class="bi bi-box-seam" style="font-size: 3.5rem; color: var(--turquesa-automacao);"></i>
-                            <h6 class="mt-3 fw-bold" style="color: var(--azul-escuro);">Estoque</h6>
+                            <i class="bi bi-box-seam icone-painel"></i>
+                            <h6 class="mt-3 mb-0 fw-bold" style="color: var(--azul-escuro);">Estoque</h6>
                         </a>
                     </div>
                 </div>
-            </div>
 
-            <!-- Linha 2 de Atalhos -->
-            <div class="row g-4 justify-content-center mb-4">
-                <div class="col-md-4">
+                <div class="col-6 col-md-4">
                     <div class="card h-100 shadow-sm card-painel bg-white">
                         <a href="{% url 'tela_consultar_clientes' %}" class="card-body text-decoration-none d-flex flex-column justify-content-center align-items-center" target="_blank">
-                            <i class="bi bi-people-fill" style="font-size: 3.5rem; color: var(--turquesa-automacao);"></i>
-                            <h6 class="mt-3 fw-bold" style="color: var(--azul-escuro);">Clientes</h6>
+                            <i class="bi bi-people-fill icone-painel"></i>
+                            <h6 class="mt-3 mb-0 fw-bold" style="color: var(--azul-escuro);">Clientes</h6>
                         </a>
                     </div>
                 </div>
 
                 {% if status_modulo_tintometrico == 'ATIVO' %}
-                <div class="col-md-4">
+                <div class="col-6 col-md-4">
                     <div class="card h-100 shadow-sm card-painel bg-white">
                         <a href="{% url 'painel_tintometrico' %}" class="card-body text-decoration-none d-flex flex-column justify-content-center align-items-center" target="_blank">
-                            <i class="bi bi-palette-fill" style="font-size: 3.5rem; color: var(--turquesa-automacao);"></i>
-                            <h6 class="mt-3 fw-bold" style="color: var(--azul-escuro);">Tintométrico</h6>
+                            <i class="bi bi-palette-fill icone-painel"></i>
+                            <h6 class="mt-3 mb-0 fw-bold" style="color: var(--azul-escuro);">Tintométrico</h6>
                         </a>
                     </div>
                 </div>
                 {% elif status_modulo_tintometrico == 'TRAVADO' %}
-                <div class="col-md-4">
+                <div class="col-6 col-md-4">
                     <div class="card h-100 shadow-sm card-painel bg-light" style="opacity: 0.85;">
                         <a href="javascript:void(0)" onclick="abrirModalModuloTravado('Módulo Tintométrico')" class="card-body text-decoration-none d-flex flex-column justify-content-center align-items-center">
-                            <i class="bi bi-palette-fill" style="font-size: 3.5rem; color: #6c757d;"></i>
-                            <h6 class="mt-3 fw-bold text-secondary">Tintométrico 🔒</h6>
+                            <i class="bi bi-palette-fill icone-painel" style="color: #6c757d;"></i>
+                            <h6 class="mt-3 mb-0 fw-bold text-secondary">Tintométrico 🔒</h6>
                         </a>
                     </div>
                 </div>
                 {% endif %}
 
-                <div class="col-md-4">
+                <div class="col-6 col-md-4">
                     <div class="card h-100 shadow-sm card-painel bg-white">
                         <a href="{% url 'tela_painel_gerencia' %}" class="card-body text-decoration-none d-flex flex-column justify-content-center align-items-center" target="_blank">
-                            <i class="bi bi-bar-chart-line-fill" style="font-size: 3.5rem; color: var(--turquesa-automacao);"></i>
-                            <h6 class="mt-3 fw-bold" style="color: var(--azul-escuro);">Gerência</h6>
+                            <i class="bi bi-bar-chart-line-fill icone-painel"></i>
+                            <h6 class="mt-3 mb-0 fw-bold" style="color: var(--azul-escuro);">Gerência</h6>
                         </a>
                     </div>
                 </div>
             </div>
             
             <!-- GRÁFICO -->
-            <div class="card shadow-sm border-0 mb-4 rounded">
+            <div class="card shadow-sm border-0 mb-3 mb-md-4 rounded">
                 <div class="card-header bg-white border-bottom fw-bold" style="color: #0D1B4C;">
                     <i class="bi bi-graph-up-arrow me-2 text-success"></i> Vendas Brutas (Últimos 7 Dias)
                 </div>
-                <div class="card-body">
-                    <canvas id="graficoVendas" style="max-height: 280px; width: 100%;"></canvas>
+                <div class="card-body p-2 p-md-3">
+                    <div class="grafico-container">
+                        <canvas id="graficoVendas"></canvas>
+                    </div>
                 </div>
             </div>
 
@@ -236,3 +263,4 @@
     });
 </script>
 {% endblock %}
+

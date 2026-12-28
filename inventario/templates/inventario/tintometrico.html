@@ -25,29 +25,38 @@
     
     .border-brand-primary { border-color: var(--varejo-primary) !important; }
     .border-brand-success { border-color: var(--varejo-success) !important; }
+
+    @media (max-width: 768px) {
+        .tinto-tabela-scroll table {
+            min-width: 560px;
+        }
+        .tinto-preco-final {
+            font-size: 1.5rem !important;
+        }
+    }
 </style>
 
 <div class="mb-3">
-    <h4 class="fw-bold text-brand-dark">
-        <i class="bi bi-droplet-half" style="color: var(--varejo-turquesa);"></i> Produção Tintométrica
+    <h4 class="fw-bold text-brand-dark d-flex flex-wrap align-items-center gap-2 mb-0">
+        <span><i class="bi bi-droplet-half" style="color: var(--varejo-turquesa);"></i> Produção Tintométrica</span>
         {% if marca_selecionada %}
-            <span class="badge bg-primary ms-2">{{ marca_selecionada }}</span>
+            <span class="badge bg-primary">{{ marca_selecionada }}</span>
         {% endif %}
     </h4>
 </div>
 
-<div class="card shadow-sm border-0 mb-4" style="background-color: #FFFFFF; border-top: 4px solid var(--varejo-primary) !important;">
-    <div class="card-body">
-        <form method="GET" action="." class="row g-3 align-items-end">
+<div class="card shadow-sm border-0 mb-3 mb-md-4" style="background-color: #FFFFFF; border-top: 4px solid var(--varejo-primary) !important;">
+    <div class="card-body p-3">
+        <form method="GET" action="." class="row g-2 g-md-3 align-items-end">
             
-            <div class="col-md-4 position-relative">
+            <div class="col-12 col-md-4 position-relative">
                 <label class="form-label small fw-bold text-muted mb-1">Cor (Busca)</label>
                 <input type="text" id="inputBuscaCor" name="cor" class="form-control" placeholder="Digite o nome ou código da cor..." value="{{ filtros.cor|default:'' }}" autocomplete="off" onkeyup="buscarCoresAoDigitar(this.value)" required>
                 <input type="hidden" id="inputCodigoCor" name="codigo" value="{{ filtros.codigo|default:'' }}">
                 <div id="resultadosBuscaCor" class="list-group shadow-lg position-absolute w-100 mt-1" style="z-index: 1000; display: none; max-height: 250px; overflow-y: auto;"></div>
             </div>
             
-            <div class="col-md-3">
+            <div class="col-12 col-md-3">
                 <label class="form-label small fw-bold text-muted mb-1">Produto (Linha)</label>
                 <select name="linha" class="form-select" required>
                     <option value="" selected>-- Selecione --</option>
@@ -57,7 +66,7 @@
                 </select>
             </div>
             
-            <div class="col-md-3">
+            <div class="col-12 col-md-3">
                 <label class="form-label small fw-bold text-muted mb-1">Embalagem</label>
                 <select id="selectEmbalagem" name="embalagem" class="form-select" required>
                     <option value="" selected>-- Selecione --</option>
@@ -67,7 +76,7 @@
                 </select>
             </div>
 
-            <div class="col-md-2">
+            <div class="col-12 col-md-2">
                 <button type="submit" class="btn btn-primary text-white w-100 fw-bold shadow-sm">
                     <i class="bi bi-funnel"></i> Calcular
                 </button>
@@ -78,49 +87,49 @@
 
 {% if resultado %}
     {% if resultado.sucesso %}
-    <div class="row g-4">
-        <div class="col-md-5">
+    <div class="row g-3 g-md-4">
+        <div class="col-12 col-lg-5">
             <div class="card shadow-sm border-0 h-100">
-                <div class="card-header bg-brand-dark text-white fw-bold d-flex justify-content-between align-items-center" style="border-bottom: 3px solid var(--varejo-primary);">
+                <div class="card-header bg-brand-dark text-white fw-bold d-flex justify-content-between align-items-center gap-2" style="border-bottom: 3px solid var(--varejo-primary);">
                     <span><i class="bi bi-box-seam"></i> Detalhes da Base</span>
-                    <button class="btn btn-sm btn-outline-light fw-bold" onclick="abrirModalTrocaBase()" style="font-size: 0.8rem;">
+                    <button class="btn btn-sm btn-outline-light fw-bold text-nowrap" onclick="abrirModalTrocaBase()" style="font-size: 0.8rem;">
                         <i class="bi bi-arrow-repeat"></i> Mudar Base
                     </button>
                 </div>
-                <div class="card-body bg-light">
+                <div class="card-body bg-light p-2 p-md-3">
                     <ul class="list-group list-group-flush border rounded mb-3 shadow-sm">
                         <li class="list-group-item bg-white flex-column align-items-start">
-                            <div class="d-flex justify-content-between align-items-center w-100">
+                            <div class="d-flex justify-content-between align-items-center w-100 gap-2">
                                 <span class="small text-muted fw-bold">Base Exigida:</span>
-                                <span class="fw-bold fs-6 text-brand-dark" id="nomeBaseDisplay">{{ resultado.nome_base|upper }}</span>
+                                <span class="fw-bold fs-6 text-brand-dark text-end" id="nomeBaseDisplay">{{ resultado.nome_base|upper }}</span>
                             </div>
                             <div class="mt-1 d-flex justify-content-end">
                                 <span class="badge bg-secondary fw-bold">Tamanho: {{ filtros.tamanho|default:"---" }}</span>
                             </div>
                         </li>
                         
-                        <li class="list-group-item d-flex justify-content-between align-items-center bg-white">
+                        <li class="list-group-item d-flex justify-content-between align-items-center bg-white gap-2">
                             <span class="small text-muted fw-bold">Cor:</span>
-                            <span class="fw-bold fs-6 text-brand-dark">{{ resultado.cor_encontrada|upper }} <small class="text-muted">(Cód: {{ resultado.codigo_tecnico }})</small></span>
+                            <span class="fw-bold fs-6 text-brand-dark text-end">{{ resultado.cor_encontrada|upper }} <small class="text-muted">(Cód: {{ resultado.codigo_tecnico }})</small></span>
                         </li>
                         
-                        <li class="list-group-item d-flex justify-content-between align-items-center bg-white">
+                        <li class="list-group-item d-flex justify-content-between align-items-center bg-white gap-2">
                             <span class="small text-muted fw-bold">Cód. Barras (Base):</span>
-                            <span id="codBarrasDisplay">Buscando...</span> 
+                            <span id="codBarrasDisplay" class="text-end">Buscando...</span> 
                         </li>
-                        <li class="list-group-item d-flex justify-content-between align-items-center bg-white">
+                        <li class="list-group-item d-flex justify-content-between align-items-center bg-white gap-2">
                             <span class="small text-muted fw-bold">Cód. Interno (Sistema):</span>
                             <span id="codInternoDisplay">
                                 <span class="spinner-border spinner-border-sm text-secondary" role="status"></span>
                             </span>
                         </li>
-                        <li class="list-group-item d-flex justify-content-between align-items-center bg-white">
+                        <li class="list-group-item d-flex justify-content-between align-items-center bg-white gap-2">
                             <span class="small text-muted fw-bold">Saldo em Estoque:</span>
                             <span class="fw-bold text-secondary" id="estoqueDisplay">Consultando...</span>
                         </li>
                     </ul>
 
-                    <div class="row text-center mt-2">
+                    <div class="row text-center mt-2 g-2">
                         <div class="col-6 border-end">
                             <span class="d-block small text-muted fw-bold">Preço de Custo (Base)</span>
                             <div class="d-flex justify-content-center align-items-center" id="containerCustoBase">
@@ -136,14 +145,14 @@
             </div>
         </div>
 
-        <div class="col-md-7">
+        <div class="col-12 col-lg-7">
             <div class="card shadow-sm border-0 h-100">
                 <div class="card-header bg-brand-dark text-white fw-bold" style="border-bottom: 3px solid var(--varejo-primary);">
                     <i class="bi bi-droplet-half" style="color: var(--varejo-turquesa);"></i> Pigmentos / Corantes
                 </div>
                 <div class="card-body d-flex flex-column p-0">
                     
-                    <div class="table-responsive" style="max-height: 250px; overflow-y: auto;">
+                    <div class="table-responsive tinto-tabela-scroll" style="max-height: 250px; overflow-y: auto;">
                         <table class="table table-sm table-striped text-center align-middle mb-0">
                             <thead style="background-color: #e9ecef; position: sticky; top: 0; z-index: 1;">
                                 <tr>
@@ -186,26 +195,26 @@
                         </div>
                     </div>
 
-                    <div class="mt-auto px-3 pb-3 text-center">
+                    <div class="mt-auto px-2 px-md-3 pb-3 text-center">
                         
                         <div class="d-flex flex-column gap-2 mb-3">
-                            <div class="d-flex justify-content-between align-items-center px-3 py-2 bg-white border rounded shadow-sm">
-                                <span class="fw-bold text-uppercase text-muted" style="font-size: 0.85rem;">Preço de Custo Total:</span>
+                            <div class="d-flex justify-content-between align-items-center px-3 py-2 bg-white border rounded shadow-sm gap-2">
+                                <span class="fw-bold text-uppercase text-muted text-start" style="font-size: 0.85rem;">Preço de Custo Total:</span>
                                 <div class="d-flex align-items-center" id="containerCustoTotal">
                                     <span class="fw-bold text-brand-dark fs-5" id="custoTotalDisplay">R$ 0,00</span>
                                 </div>
                             </div>
                             
-                            <div class="d-flex justify-content-between align-items-center px-3 py-2 bg-white border border-brand-success rounded shadow-sm">
-                                <span class="fw-bold text-uppercase text-success">Lucro Bruto:</span>
+                            <div class="d-flex justify-content-between align-items-center px-3 py-2 bg-white border border-brand-success rounded shadow-sm gap-2">
+                                <span class="fw-bold text-uppercase text-success text-start">Lucro Bruto:</span>
                                 <div class="d-flex align-items-center" id="containerLucro">
                                     <span class="fw-bold text-success fs-5" id="lucroDisplay">R$ 0,00 (0,0%)</span>
                                 </div>
                             </div>
 
-                            <div class="d-flex justify-content-between align-items-center px-3 py-2 bg-white border border-brand-primary rounded shadow-sm">
-                                <span class="fw-bold text-uppercase text-primary">Preço Total Final:</span>
-                                <span class="fw-bold text-primary fs-3" id="precoTotalFinalDisplay">R$ 0,00</span>
+                            <div class="d-flex justify-content-between align-items-center px-3 py-2 bg-white border border-brand-primary rounded shadow-sm gap-2">
+                                <span class="fw-bold text-uppercase text-primary text-start">Preço Total Final:</span>
+                                <span class="fw-bold text-primary fs-3 tinto-preco-final" id="precoTotalFinalDisplay">R$ 0,00</span>
                             </div>
                         </div>
 
@@ -230,14 +239,14 @@
 {% endif %}
 
 <div class="modal fade" id="modalTrocaBase" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content border-0 shadow-lg">
             <div class="modal-header text-white bg-brand-dark" style="border-bottom: 3px solid var(--varejo-primary);">
                 <h5 class="modal-title fw-bold"><i class="bi bi-search"></i> Selecionar Outra Base (Estoque)</h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
             
-            <div class="modal-body bg-light" style="min-height: 400px;">
+            <div class="modal-body bg-light" style="min-height: 360px;">
                 <div class="w-100 mb-3">
                     {% include 'inventario/partials/busca.html' %}
                 </div>

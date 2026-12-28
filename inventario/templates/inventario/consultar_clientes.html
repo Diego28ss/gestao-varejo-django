@@ -2,21 +2,45 @@
 {% load static %}
 
 {% block content %}
+<style>
+    @media (max-width: 768px) {
+        .clientes-tabela-scroll table {
+            min-width: 720px;
+        }
+        .hist-tabela-scroll table {
+            min-width: 480px;
+        }
+        .modal-coluna-divisor {
+            border-right: none !important;
+            border-bottom: 1px solid #dee2e6;
+            padding-bottom: 1rem;
+            margin-bottom: 1rem;
+        }
+    }
+    @media (min-width: 768px) {
+        .modal-coluna-divisor {
+            border-right: 1px solid #dee2e6;
+        }
+    }
+</style>
+
 <div class="card shadow-sm border-0">
-    <div class="card-header text-white d-flex justify-content-between align-items-center" style="background-color: #0D1B4C; border-bottom: 3px solid #1565C0;">
-        <h5 class="mb-0">🔍 Consulta de Clientes e Indicantes</h5>
+    <div class="card-header text-white d-flex flex-column flex-sm-row justify-content-between align-items-stretch align-items-sm-center gap-2" style="background-color: #0D1B4C; border-bottom: 3px solid #1565C0;">
+        <h5 class="mb-0 text-center text-sm-start">🔍 Consulta de Clientes e Indicantes</h5>
         <button class="btn btn-sm fw-bold text-white shadow-sm" style="background-color: #4CAF50; border: none;" onclick="abrirModalNovoClienteSeguro()">+ NOVO CADASTRO</button>
     </div>
 
-    <div class="p-3 bg-light border-bottom">
-        <form method="GET" class="d-flex gap-2">
-            <input type="text" name="q" class="form-control" placeholder="Busque por Nome, CPF/CNPJ ou Celular..." value="{{ query }}">
-            <button type="submit" class="btn px-4 fw-bold text-white shadow-sm" style="background-color: #1565C0; border: none;">Buscar</button>
-            <a href="{% url 'tela_consultar_clientes' %}" class="btn fw-bold" style="background-color: #e9ecef; color: #0D1B4C;">Limpar</a>
+    <div class="p-2 p-md-3 bg-light border-bottom">
+        <form method="GET" class="d-flex flex-column flex-md-row gap-2">
+            <input type="text" name="q" class="form-control flex-grow-1" placeholder="Busque por Nome, CPF/CNPJ ou Celular..." value="{{ query }}">
+            <div class="d-flex gap-2">
+                <button type="submit" class="btn px-4 fw-bold text-white shadow-sm flex-fill flex-md-grow-0" style="background-color: #1565C0; border: none;">Buscar</button>
+                <a href="{% url 'tela_consultar_clientes' %}" class="btn fw-bold flex-fill flex-md-grow-0 d-flex align-items-center justify-content-center" style="background-color: #e9ecef; color: #0D1B4C;">Limpar</a>
+            </div>
         </form>
     </div>
 
-    <div class="table-responsive">
+    <div class="table-responsive clientes-tabela-scroll">
         <table class="table table-hover align-middle text-center mb-0">
             <thead class="table-light">
                 <tr>
@@ -52,9 +76,9 @@
                         {% endif %}
                     </td>
 
-                    <td style="color: #888B8D;">{{ c.telefone|default:"---" }}</td>
+                    <td style="color: #888B8D;" class="text-nowrap">{{ c.telefone|default:"---" }}</td>
                     
-                    <td style="color: #888B8D;">
+                    <td style="color: #888B8D;" class="text-nowrap">
                         {% if c.tipo_pessoa == 'PJ' %}{{ c.cnpj|default:"---" }}<br><span class="badge bg-secondary">PJ</span>
                         {% else %}{{ c.cpf|default:"---" }}<br><span class="badge bg-light text-dark border">PF</span>{% endif %}
                     </td>
@@ -64,7 +88,7 @@
                         {% if 'INDICANTE' in c.tipo or 'PINTOR' in c.tipo %}<span class="badge text-dark" style="background-color: #FFB81C;">INDICANTE</span>{% endif %}
                     </td>
 
-                    <td>
+                    <td class="text-nowrap">
                         <button class="btn btn-sm text-white" style="background-color: #0D1B4C;" title="Histórico de Compras" onclick="verHistorico('{{ c.id }}', '{{ c.nome|escapejs }}')">🛒</button>
 
                         <button class="btn btn-sm text-white" style="background-color: #888B8D;" title="Editar Cadastro"
@@ -101,7 +125,7 @@
 </div>
 
 <div class="modal fade" id="modalEditar" tabindex="-1">
-    <div class="modal-dialog modal-lg"> 
+    <div class="modal-dialog modal-lg modal-fullscreen-sm-down modal-dialog-scrollable"> 
         <form class="modal-content border-0 shadow-lg" method="POST" action="{% url 'salvar_edicao_cliente' %}" id="formCadastroCliente">
             {% csrf_token %}
             <input type="hidden" name="cliente_id" id="edit_id">
@@ -111,9 +135,9 @@
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
             
-            <div class="modal-body p-4">
+            <div class="modal-body p-3 p-md-4">
                 <div class="row">
-                    <div class="col-md-6 border-end pe-4">
+                    <div class="col-12 col-md-6 modal-coluna-divisor pe-md-4">
                         <h6 class="fw-bold border-bottom pb-2 mb-3" style="color: #888B8D;">👤 Informações Principais</h6>
                         
                         <div class="mb-3">
@@ -148,11 +172,11 @@
 
                         <div id="div_pj" class="mb-3" style="display: none;">
                             <div class="row g-2 mb-2">
-                                <div class="col-md-6">
+                                <div class="col-12 col-sm-6">
                                     <label class="form-label small fw-bold text-danger">CNPJ *</label>
                                     <input type="text" name="cnpj" id="edit_cnpj" class="form-control" placeholder="00.000.000/0000-00" oninput="aplicarMascara(this, 'cnpj')" onblur="if(typeof buscarCNPJ === 'function') buscarCNPJ(this.value, 'edit_')" maxlength="18">
                                 </div>
-                                <div class="col-md-6">
+                                <div class="col-12 col-sm-6">
                                     <label class="form-label small fw-bold text-primary">Inscrição Estadual</label>
                                     <input type="text" name="inscricao_estadual" id="edit_ie" class="form-control border-primary" placeholder="Somente números">
                                 </div>
@@ -164,26 +188,26 @@
                         </div>
 
                         <div class="row g-2 mb-3">
-                            <div class="col-md-6">
+                            <div class="col-12 col-sm-6">
                                 <label class="form-label small fw-bold text-danger">Telefone / WhatsApp *</label>
                                 <input type="text" name="telefone" id="edit_telefone" class="form-control" required placeholder="(00) 0000-0000" oninput="aplicarMascara(this, 'tel')" maxlength="15">
                             </div>
-                            <div class="col-md-6">
+                            <div class="col-12 col-sm-6">
                                 <label class="form-label small" style="color: #888B8D;">E-mail</label>
                                 <input type="email" name="email" id="edit_email" class="form-control" placeholder="email@email.com">
                             </div>
                         </div>
                     </div>
 
-                    <div class="col-md-6 ps-4">
+                    <div class="col-12 col-md-6 ps-md-4">
                         <h6 class="fw-bold border-bottom pb-2 mb-3" style="color: #888B8D;">📍 Endereço (ViaCEP)</h6>
                         
                         <div class="row g-2 mb-3">
-                            <div class="col-md-4">
+                            <div class="col-5 col-sm-4">
                                 <label class="form-label small" style="color: #888B8D;">CEP</label>
                                 <input type="text" name="cep" id="edit_cep" class="form-control" oninput="aplicarMascara(this, 'cep'); buscarCEPSeguro(this.value)" placeholder="00000-000" maxlength="9">
                             </div>
-                            <div class="col-md-8">
+                            <div class="col-7 col-sm-8">
                                 <label class="form-label small" style="color: #888B8D;">Logradouro / Rua</label>
                                 <input type="text" name="endereco" id="edit_endereco" class="form-control">
                             </div>
@@ -195,26 +219,26 @@
                         </div>
 
                         <div class="row g-2 mb-3">
-                            <div class="col-md-4">
+                            <div class="col-4">
                                 <label class="form-label small" style="color: #888B8D;">Número</label>
                                 <input type="text" name="numero" id="edit_numero" class="form-control">
                             </div>
-                            <div class="col-md-8">
+                            <div class="col-8">
                                 <label class="form-label small" style="color: #888B8D;">Complemento</label>
                                 <input type="text" name="complemento" id="edit_complemento" class="form-control">
                             </div>
                         </div>
 
                         <div class="row g-2 mb-4">
-                            <div class="col-md-5">
+                            <div class="col-12 col-sm-5">
                                 <label class="form-label small" style="color: #888B8D;">Bairro</label>
                                 <input type="text" name="bairro" id="edit_bairro" class="form-control">
                             </div>
-                            <div class="col-md-5">
+                            <div class="col-8 col-sm-5">
                                 <label class="form-label small" style="color: #888B8D;">Cidade</label>
                                 <input type="text" name="cidade" id="edit_cidade" class="form-control">
                             </div>
-                            <div class="col-md-2">
+                            <div class="col-4 col-sm-2">
                                 <label class="form-label small" style="color: #888B8D;">UF</label>
                                 <input type="text" name="estado" id="edit_estado" class="form-control">
                             </div>
@@ -235,28 +259,30 @@
                 </div>
             </div>
 
-            <div class="modal-footer bg-light border-top-0">
-                <button type="button" class="btn fw-bold" style="background-color: #e9ecef; color: #0D1B4C;" data-bs-dismiss="modal">Cancelar</button>
-                <button type="submit" class="btn fw-bold text-white px-4" style="background-color: #4CAF50; border: none;">💾 GRAVAR FICHA</button>
+            <div class="modal-footer bg-light border-top-0 d-flex flex-column-reverse flex-sm-row gap-2">
+                <button type="button" class="btn fw-bold w-100 w-sm-auto m-0" style="background-color: #e9ecef; color: #0D1B4C;" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn fw-bold text-white px-4 w-100 w-sm-auto m-0" style="background-color: #4CAF50; border: none;">💾 GRAVAR FICHA</button>
             </div>
         </form>
     </div>
 </div>
 
 <div class="modal fade" id="modalHist" tabindex="-1">
-    <div class="modal-dialog modal-lg">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content">
             <div class="modal-header text-white" style="background-color: #1565C0;">
                 <h5 class="modal-title fw-bold" id="tituloHist">Histórico</h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body p-0">
-                <table class="table table-hover text-center mb-0">
-                    <thead class="table-light">
-                        <tr><th>Nº Venda</th><th>Data / Hora</th><th>Vendedor</th><th>Valor Total</th></tr>
-                    </thead>
-                    <tbody id="listaHist"></tbody>
-                </table>
+                <div class="table-responsive hist-tabela-scroll">
+                    <table class="table table-hover text-center mb-0">
+                        <thead class="table-light">
+                            <tr><th>Nº Venda</th><th>Data / Hora</th><th>Vendedor</th><th>Valor Total</th></tr>
+                        </thead>
+                        <tbody id="listaHist"></tbody>
+                    </table>
+                </div>
             </div>
         </div>
     </div>
@@ -276,3 +302,4 @@
 </script>
 <script src="{% static 'js/pessoas.js' %}?v=21"></script>
 {% endblock %}
+
