@@ -4,17 +4,133 @@
 
 <div class="container-fluid mt-4 px-md-4">
     <!-- Cabeçalho DEV -->
-    <div class="d-flex justify-content-between align-items-center mb-4 p-3 shadow-sm rounded border-start border-4" style="background-color: #1e1e1e; border-color: #00ffcc !important;">
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-stretch align-items-sm-center gap-2 mb-4 p-3 shadow-sm rounded border-start border-4" style="background-color: #1e1e1e; border-color: #00ffcc !important;">
         <div>
             <h4 class="mb-0 fw-bold text-white">
                 <i class="bi bi-terminal-fill me-2" style="color: #00ffcc;"></i> Console do Desenvolvedor
             </h4>
-            <small class="fw-bold" style="color: #a0a0a0;">Configurações Globais, Módulos Contratados e Multi-Lojas</small>
+            <small class="fw-bold" style="color: #a0a0a0;">Configurações Globais, Licenciamento SaaS, Módulos Contratados e Multi-Lojas</small>
         </div>
         <div>
-            <button class="btn fw-bold shadow-sm px-4" style="background-color: #00ffcc; color: #000;" data-bs-toggle="modal" data-bs-target="#modalLoja">
+            <button class="btn fw-bold shadow-sm px-4 w-100 w-sm-auto" style="background-color: #00ffcc; color: #000;" data-bs-toggle="modal" data-bs-target="#modalLoja">
                 <i class="bi bi-shop me-1"></i> Cadastrar Local da Loja
             </button>
+        </div>
+    </div>
+
+    <!-- 🔒 CONTROLE DE LICENCIAMENTO E PAGAMENTO (ETAPA 0) -->
+    <div class="card shadow border-0 mb-4">
+        <div class="card-header py-3 border-bottom border-2 text-white d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-2" style="background-color: #1a1a1a; border-color: #00ffcc !important;">
+            <h5 class="mb-0 fw-bold">
+                <i class="bi bi-shield-lock-fill me-2" style="color: #00ffcc;"></i> Controle de Pagamento e Trava do Sistema
+            </h5>
+            <div>
+                {% if licenca_info.status == 'BLOQUEADO' %}
+                    <span class="badge bg-danger fs-6"><i class="bi bi-lock-fill me-1"></i> SISTEMA BLOQUEADO</span>
+                {% elif licenca_info.status == 'AVISO' %}
+                    <span class="badge bg-warning text-dark fs-6"><i class="bi bi-exclamation-triangle-fill me-1"></i> VENCE EM {{ licenca_info.dias_restantes }} DIA(S)</span>
+                {% elif licenca_info.status == 'EM_DIA' %}
+                    <span class="badge bg-success fs-6"><i class="bi bi-check-circle-fill me-1"></i> EM DIA ({{ licenca_info.dias_restantes }} dias)</span>
+                {% else %}
+                    <span class="badge bg-secondary fs-6">SEM DATA BASE DEFINIDA</span>
+                {% endif %}
+            </div>
+        </div>
+        <div class="card-body bg-light">
+            {% if licenca_info.status == 'BLOQUEADO' %}
+                <div class="alert alert-danger fw-bold mb-3">
+                    <i class="bi bi-exclamation-octagon-fill me-1"></i>
+                    {{ licenca_info.motivo }}
+                </div>
+            {% elif licenca_info.status == 'AVISO' %}
+                <div class="alert alert-warning fw-bold text-dark mb-3">
+                    <i class="bi bi-bell-fill me-1"></i>
+                    Aviso ativo no Mural de Atualizações: o vencimento (30 dias) ocorre em <strong>{{ licenca_info.vencimento|date:"d/m/Y" }}</strong>.
+                </div>
+            {% endif %}
+
+            <div class="row g-3">
+                <!-- 1. Definir Data Base -->
+                <div class="col-12 col-lg-4">
+                    <form method="POST" action="{% url 'salvar_licenca_dev' %}" class="p-3 bg-white border rounded h-100 d-flex flex-column justify-content-between shadow-sm">
+                        {% csrf_token %}
+                        <input type="hidden" name="acao" value="salvar_data">
+                        <div>
+                            <label class="form-label fw-bold text-dark mb-1">
+                                <i class="bi bi-calendar-event me-1 text-primary"></i> Data Base de Pagamento
+                            </label>
+                            <input type="date" name="data_base_pagamento" class="form-control border-dark fw-bold mb-2"
+                                   value="{% if config.data_base_pagamento %}{{ config.data_base_pagamento|date:'Y-m-d' }}{% endif %}">
+                            <small class="text-muted d-block">
+                                {% if licenca_info.vencimento %}
+                                    Próximo vencimento (+30 dias): <strong>{{ licenca_info.vencimento|date:"d/m/Y" }}</strong><br>
+                                    Bloqueio automático somente no dia seguinte ao vencimento.
+                                {% else %}
+                                    Defina a 1ª data de pagamento para ativar o ciclo de 30 dias.
+                                {% endif %}
+                            </small>
+                        </div>
+                        <button type="submit" class="btn btn-primary fw-bold mt-3 w-100 shadow-sm">
+                            <i class="bi bi-save me-1"></i> Salvar Data Base
+                        </button>
+                    </form>
+                </div>
+
+                <!-- 2. Confirmar Pagamento (Renovação Inteligente) -->
+                <div class="col-12 col-lg-4">
+                    <form method="POST" action="{% url 'confirmar_pagamento_dev' %}" class="p-3 bg-white border rounded h-100 d-flex flex-column justify-content-between shadow-sm">
+                        {% csrf_token %}
+                        <div>
+                            <label class="form-label fw-bold text-success mb-1">
+                                <i class="bi bi-cash-coin me-1"></i> Confirmar Pagamento
+                            </label>
+                            <input type="date" name="data_pagamento" class="form-control border-success fw-bold mb-2" value="{{ data_hoje }}">
+                            <small class="text-muted d-block">
+                                Já vem preenchido com a <strong>data de hoje</strong>. Se pago em atraso, a data base renova para a data do pagamento; se em dia, mantém a data base atual.
+                            </small>
+                        </div>
+                        <button type="submit" class="btn btn-success fw-bold mt-3 w-100 shadow-sm">
+                            <i class="bi bi-check2-all me-1"></i> Confirmar Pagamento e Liberar
+                        </button>
+                    </form>
+                </div>
+
+                <!-- 3. Trava Manual -->
+                <div class="col-12 col-lg-4">
+                    <form method="POST" action="{% url 'salvar_licenca_dev' %}" class="p-3 bg-white border rounded h-100 d-flex flex-column justify-content-between shadow-sm">
+                        {% csrf_token %}
+                        {% if config.sistema_travado_manual %}
+                            <input type="hidden" name="acao" value="destravar_manual">
+                            <div>
+                                <label class="form-label fw-bold text-danger mb-1">
+                                    <i class="bi bi-lock-fill me-1"></i> Trava Manual Ativa
+                                </label>
+                                <p class="small text-muted mb-0">
+                                    O sistema está bloqueado manualmente. Clique abaixo para remover a trava manual imediatamente.
+                                </p>
+                            </div>
+                            <button type="submit" class="btn btn-outline-success fw-bold mt-3 w-100 shadow-sm">
+                                <i class="bi bi-unlock-fill me-1"></i> Destravar Manualmente
+                            </button>
+                        {% else %}
+                            <input type="hidden" name="acao" value="travar_manual">
+                            <div>
+                                <label class="form-label fw-bold text-danger mb-1">
+                                    <i class="bi bi-lock-fill me-1"></i> Trava Manual do Sistema
+                                </label>
+                                <input type="text" name="motivo_bloqueio" class="form-control border-danger mb-2" placeholder="Motivo opcional (ex: Manutenção / Inadimplência)">
+                                <small class="text-muted d-block">
+                                    Bloqueia todo o acesso na hora, deixando apenas a tela de login com o botão <strong>Destravar (DEV)</strong>.
+                                </small>
+                            </div>
+                            <button type="submit" class="btn btn-danger fw-bold mt-3 w-100 shadow-sm"
+                                    onclick="return confirm('Tem certeza que deseja TRAVAR o sistema manualmente agora?');">
+                                <i class="bi bi-lock-fill me-1"></i> Travar Sistema Manualmente
+                            </button>
+                        {% endif %}
+                    </form>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -192,3 +308,4 @@
 {% block scripts %}
 <script src="{% static 'js/painel_dev.js' %}"></script>
 {% endblock %}
+

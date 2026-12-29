@@ -2,6 +2,7 @@ from django.db import models
 from django.utils import timezone
 from django_cryptography.fields import encrypt # 🚀 Módulo de segurança ativo
 
+
 class Clientes(models.Model):
     TIPO_PESSOA_CHOICES = [('PF', 'Pessoa Física'), ('PJ', 'Pessoa Jurídica')]
     tipo_pessoa = models.CharField(max_length=2, choices=TIPO_PESSOA_CHOICES, default='PF')

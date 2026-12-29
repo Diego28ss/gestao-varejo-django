@@ -6,6 +6,14 @@ from inventario.models.produtos import get_inventario_geral_ativo
 
 
 class ControleModulosMiddleware:
+    ROTAS_LIVRES_BLOQUEIO = (
+        '/static/',
+        '/media/',
+        '/admin/',
+        '/logout/',
+        '/api/dev/destravar-sistema/',
+    )
+
     ROTAS_TINTOMETRICO = (
         '/tintometricopainel/',
     )
@@ -52,6 +60,38 @@ class ControleModulosMiddleware:
     def __call__(self, request):
         path = request.path
 
+        # 0. Trava Global de Licenciamento / Pagamento
+        try:
+            config = ConfiguracaoSistema.objects.first()
+            licenca_info = config.status_licenca() if config else {'status': 'SEM_DATA', 'manual': False, 'motivo': None, 'vencimento': None, 'dias_restantes': None}
+        except Exception:
+            config = None
+            licenca_info = {'status': 'SEM_DATA', 'manual': False, 'motivo': None, 'vencimento': None, 'dias_restantes': None}
+
+        request.licenca_info = licenca_info
+
+        if licenca_info.get('status') == 'BLOQUEADO':
+            eh_rota_livre = (path == '/' or any(path.startswith(r) for r in self.ROTAS_LIVRES_BLOQUEIO))
+            if not eh_rota_livre:
+                msg_bloqueio = licenca_info.get('motivo') or "Sistema bloqueado. Entre em contato com o desenvolvedor."
+                if path.startswith('/api/'):
+                    return JsonResponse({
+                        'sucesso': False,
+                        'status': 'erro',
+                        'erro': msg_bloqueio,
+                        'mensagem': msg_bloqueio,
+                        'sistema_bloqueado': True,
+                    }, status=402)
+
+                # Encerra a sessão para evitar loop infinito entre '/' e '/painel/'
+                if request.session.get('usuario_id') or request.session.get('perfil_usuario'):
+                    request.session.flush()
+                return redirect('login')
+
+            # Se acessar '/' com sessão antiga ainda ativa enquanto bloqueado, limpa a sessão
+            if path == '/' and (request.session.get('usuario_id') or request.session.get('perfil_usuario')):
+                request.session.flush()
+
         # 1. Trava Global de Inventário Geral (aplica-se a TODOS os usuários da loja)
         # Mantém rotas /api/inventario-geral/ e /estoquepainel/inventario-geral/ totalmente livres
         if not path.startswith('/api/inventario-geral/') and not path.startswith('/estoquepainel/inventario-geral/'):
@@ -85,11 +125,6 @@ class ControleModulosMiddleware:
             eh_fiscal = any(path.startswith(r) for r in self.ROTAS_FISCAL)
 
             if eh_tinto or eh_fiscal:
-                try:
-                    config = ConfiguracaoSistema.objects.first()
-                except Exception:
-                    config = None
-
                 if eh_tinto:
                     status = getattr(config, 'status_modulo_tintometrico', 'DESLIGADO') if config else 'DESLIGADO'
                     if status == 'DESLIGADO':

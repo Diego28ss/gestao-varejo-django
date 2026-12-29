@@ -79,6 +79,20 @@
                 </div>
                 
                 <div class="list-group list-group-flush" style="max-height: 700px; overflow-y: auto;">
+
+                    {% if request.licenca_info.status == 'AVISO' %}
+                    <div class="list-group-item py-3 shadow-sm mb-2 mt-2 mx-2 rounded" style="background-color: #fff3cd; border-left: 5px solid #ffc107;">
+                        <div class="d-flex w-100 justify-content-between align-items-center mb-1 gap-2">
+                            <h6 class="mb-0 fw-bold text-dark"><i class="bi bi-calendar-exclamation-fill text-warning me-1"></i> Aviso de Vencimento!</h6>
+                            <span class="badge bg-warning text-dark rounded-pill shadow-sm text-nowrap">
+                                {% if request.licenca_info.dias_restantes == 0 %}Vence Hoje{% else %}{{ request.licenca_info.dias_restantes }} dia(s){% endif %}
+                            </span>
+                        </div>
+                        <p class="mb-0 small fw-bold mt-2 text-dark">
+                            No dia <strong>{{ request.licenca_info.vencimento|date:"d/m/Y" }}</strong> completa 30 dias de uso. Realize o pagamento até essa data para evitar o bloqueio automático do sistema.
+                        </p>
+                    </div>
+                    {% endif %}
                     
                     {% if total_auditoria_pendente > 0 %}
                     <a href="{% url 'tela_auditoria_diaria' %}" class="list-group-item py-3 card-missao text-decoration-none shadow-sm mb-2 mt-2 mx-2 rounded">

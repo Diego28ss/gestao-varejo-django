@@ -33,6 +33,9 @@ urlpatterns = [
     path('painel/', dashboard_views.painel_principal, name='painel_principal'),
 
     # 🚀 FASE 7: ÁREA DE DESENVOLVEDOR
+    path('dev/licenca/salvar/', dev.salvar_licenca_dev, name='salvar_licenca_dev'),
+    path('dev/licenca/confirmar-pagamento/', dev.confirmar_pagamento_dev, name='confirmar_pagamento_dev'),
+    path('api/dev/destravar-sistema/', dev.api_destravar_sistema_dev, name='api_destravar_sistema_dev'),
     path('dev/painel/', dev.tela_painel_dev, name='tela_painel_dev'),
     path('dev/loja/salvar/', dev.salvar_loja, name='salvar_loja'),
     path('dev/loja/excluir/<int:loja_id>/', dev.excluir_loja, name='excluir_loja'),

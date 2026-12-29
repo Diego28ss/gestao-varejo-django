@@ -1,6 +1,8 @@
 from django.db import models
 from django.utils import timezone
 from django_cryptography.fields import encrypt
+from datetime import timedelta
+
 
 
 class ConfiguracaoEmissor(models.Model):
@@ -90,6 +92,95 @@ class ConfiguracaoSistema(models.Model):
         default='ATIVO',
         verbose_name="Status Módulo Fiscal"
     )
+
+    # 🔒 Controle de Pagamento / Licenciamento (Etapa 0)
+    data_base_pagamento = models.DateField(
+        null=True,
+        blank=True,
+        verbose_name="Data Base de Pagamento",
+        help_text="Ex: 30/11/2026. O bloqueio automático ocorre apenas no dia seguinte ao vencimento (30 dias)."
+    )
+    sistema_travado_manual = models.BooleanField(
+        default=False,
+        verbose_name="Sistema Travado Manualmente"
+    )
+    motivo_bloqueio = models.CharField(
+        max_length=255,
+        blank=True,
+        null=True,
+        verbose_name="Motivo do Bloqueio"
+    )
+
+    def data_vencimento(self):
+        if not self.data_base_pagamento:
+            return None
+        return self.data_base_pagamento + timedelta(days=30)
+
+    def status_licenca(self):
+        hoje = timezone.localdate()
+
+        if self.sistema_travado_manual:
+            return {
+                'status': 'BLOQUEADO',
+                'manual': True,
+                'motivo': self.motivo_bloqueio or 'Sistema bloqueado manualmente pelo desenvolvedor.',
+                'vencimento': self.data_vencimento(),
+                'dias_restantes': None,
+            }
+
+        vencimento = self.data_vencimento()
+        if not vencimento:
+            return {
+                'status': 'SEM_DATA',
+                'manual': False,
+                'motivo': None,
+                'vencimento': None,
+                'dias_restantes': None,
+            }
+
+        dias_restantes = (vencimento - hoje).days
+
+        # Só bloqueia no dia SEGUINTE ao vencimento (dias_restantes < 0)
+        if dias_restantes < 0:
+            return {
+                'status': 'BLOQUEADO',
+                'manual': False,
+                'motivo': f'Pagamento em atraso. Vencimento em {vencimento.strftime("%d/%m/%Y")}.',
+                'vencimento': vencimento,
+                'dias_restantes': dias_restantes,
+            }
+
+        if dias_restantes <= 7:
+            return {
+                'status': 'AVISO',
+                'manual': False,
+                'motivo': None,
+                'vencimento': vencimento,
+                'dias_restantes': dias_restantes,
+            }
+
+        return {
+            'status': 'EM_DIA',
+            'manual': False,
+            'motivo': None,
+            'vencimento': vencimento,
+            'dias_restantes': dias_restantes,
+        }
+
+    def confirmar_pagamento(self, data_pagamento=None):
+        """
+        Regra de renovação inteligente:
+        - Pago em atraso (após a data base): nova data base = data do pagamento.
+        - Pago antes ou na data base: mantém a data base atual.
+        """
+        data_pag = data_pagamento or timezone.localdate()
+
+        if not self.data_base_pagamento or data_pag > self.data_base_pagamento:
+            self.data_base_pagamento = data_pag
+
+        self.sistema_travado_manual = False
+        self.motivo_bloqueio = None
+        self.save()
 
     class Meta:
         verbose_name = "Configuração do Sistema"
